@@ -50,6 +50,9 @@
     "msgpackr-extract": false
   },
   "overrides": {
-    "multer": "2.5.0"
+    "multer": "2.5.0",
+    "jsonwebtoken": {
+      "semver": "^7.8.6"
+    }
   }
 }
