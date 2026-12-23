@@ -1,0 +1,277 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-23T15:40:00Z"
+ },
+ "title": "Mira Salgados telas novas",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Pedidos.dc.html": {
+   "x": 0,
+   "y": 230,
+   "w": 390,
+   "h": 1294,
+   "title": "Pedidos",
+   "is_interactive": true
+  },
+  "Datas.dc.html": {
+   "x": 470,
+   "y": 230,
+   "w": 390,
+   "h": 844,
+   "title": "Escolher um dia ou um período",
+   "is_interactive": true
+  },
+  "Filtros.dc.html": {
+   "x": 940,
+   "y": 230,
+   "w": 390,
+   "h": 844,
+   "title": "Filtros dos pedidos",
+   "is_interactive": true
+  },
+  "PedidosFiltrados.dc.html": {
+   "x": 1410,
+   "y": 230,
+   "w": 390,
+   "h": 844,
+   "title": "Pedidos com data e filtro",
+   "is_interactive": true
+  },
+  "NovoPedido.dc.html": {
+   "x": 1880,
+   "y": 230,
+   "w": 390,
+   "h": 1178,
+   "title": "Novo pedido em uma tela",
+   "is_interactive": true
+  },
+  "Inicio.dc.html": {
+   "x": 0,
+   "y": 1914,
+   "w": 390,
+   "h": 1689,
+   "title": "Início em dia que você faz",
+   "is_interactive": true
+  },
+  "InicioFolga.dc.html": {
+   "x": 470,
+   "y": 1914,
+   "w": 390,
+   "h": 1669,
+   "title": "Início em dia sem nada seu",
+   "is_interactive": true
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 3993,
+   "w": 390,
+   "h": 1049,
+   "title": "Pedido com 300 mistos",
+   "is_interactive": true
+  },
+  "AdicionarSalgado.dc.html": {
+   "x": 470,
+   "y": 3993,
+   "w": 390,
+   "h": 844,
+   "title": "Adicionar salgado ao misto",
+   "is_interactive": true
+  },
+  "PedidoParcial.dc.html": {
+   "x": 940,
+   "y": 3993,
+   "w": 390,
+   "h": 1078,
+   "title": "Misto com 100 definidos",
+   "is_interactive": true
+  },
+  "PedidoPronto.dc.html": {
+   "x": 1410,
+   "y": 3993,
+   "w": 390,
+   "h": 1299,
+   "title": "Misto todo definido",
+   "is_interactive": true
+  },
+  "Producao.dc.html": {
+   "x": 0,
+   "y": 5682,
+   "w": 390,
+   "h": 1635,
+   "title": "Produção por horário",
+   "is_interactive": true
+  },
+  "ProducaoSalgado.dc.html": {
+   "x": 470,
+   "y": 5682,
+   "w": 390,
+   "h": 1222,
+   "title": "Produção por salgado",
+   "is_interactive": true
+  },
+  "ProducaoPessoa.dc.html": {
+   "x": 940,
+   "y": 5682,
+   "w": 390,
+   "h": 1114,
+   "title": "Produção por pessoa",
+   "is_interactive": true
+  },
+  "ProducaoPeriodo.dc.html": {
+   "x": 1410,
+   "y": 5682,
+   "w": 390,
+   "h": 1874,
+   "title": "Produção de vários dias",
+   "is_interactive": true
+  },
+  "Enviar.dc.html": {
+   "x": 1880,
+   "y": 5682,
+   "w": 390,
+   "h": 1240,
+   "title": "Enviar todas as encomendas",
+   "is_interactive": true
+  },
+  "EnviarAssados.dc.html": {
+   "x": 2350,
+   "y": 5682,
+   "w": 390,
+   "h": 1072,
+   "title": "Enviar só os assados",
+   "is_interactive": true
+  },
+  "Relatorios.dc.html": {
+   "x": 0,
+   "y": 7946,
+   "w": 390,
+   "h": 1584,
+   "title": "Relatórios: acerto",
+   "is_interactive": true
+  },
+  "Vendas.dc.html": {
+   "x": 470,
+   "y": 7946,
+   "w": 390,
+   "h": 1397,
+   "title": "Relatórios: vendas",
+   "is_interactive": true
+  },
+  "Produtos.dc.html": {
+   "x": 940,
+   "y": 7946,
+   "w": 390,
+   "h": 962,
+   "title": "Produtos em lista curta",
+   "is_interactive": true
+  },
+  "Produto.dc.html": {
+   "x": 1410,
+   "y": 7946,
+   "w": 390,
+   "h": 881,
+   "title": "Produto aberto",
+   "is_interactive": true
+  },
+  "BotConectar.dc.html": {
+   "x": 0,
+   "y": 9920,
+   "w": 390,
+   "h": 844,
+   "title": "Conectar o bot",
+   "is_interactive": true
+  },
+  "BotPronto.dc.html": {
+   "x": 470,
+   "y": 9920,
+   "w": 390,
+   "h": 877,
+   "title": "Bot ligado, com os dois avisos",
+   "is_interactive": true
+  },
+  "BotLista.dc.html": {
+   "x": 940,
+   "y": 9920,
+   "w": 390,
+   "h": 1223,
+   "title": "Ajustar a lista do bot",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Pedidos.dc.html",
+  "Datas.dc.html",
+  "Filtros.dc.html",
+  "PedidosFiltrados.dc.html",
+  "NovoPedido.dc.html",
+  "Inicio.dc.html",
+  "InicioFolga.dc.html",
+  "Main.dc.html",
+  "AdicionarSalgado.dc.html",
+  "PedidoParcial.dc.html",
+  "PedidoPronto.dc.html",
+  "Producao.dc.html",
+  "ProducaoSalgado.dc.html",
+  "ProducaoPessoa.dc.html",
+  "ProducaoPeriodo.dc.html",
+  "Enviar.dc.html",
+  "EnviarAssados.dc.html",
+  "Relatorios.dc.html",
+  "Vendas.dc.html",
+  "Produtos.dc.html",
+  "Produto.dc.html",
+  "BotConectar.dc.html",
+  "BotPronto.dc.html",
+  "BotLista.dc.html"
+ ],
+ "notes": {
+  "g1": {
+   "x": 0,
+   "y": 0,
+   "text": "Pedidos: filtro por dia, período e situação",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "g2": {
+   "x": 0,
+   "y": 1684,
+   "text": "Início: o que você faz e a próxima saída",
+   "kind": "title1",
+   "maxW": 860
+  },
+  "g3": {
+   "x": 0,
+   "y": 3763,
+   "text": "Misto: escolher os sabores aos poucos",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "g4": {
+   "x": 0,
+   "y": 5452,
+   "text": "Produção e mensagem pronta para o WhatsApp",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "g5": {
+   "x": 0,
+   "y": 7716,
+   "text": "Relatórios e produtos",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "g6": {
+   "x": 0,
+   "y": 9690,
+   "text": "Bot do grupo: uma tela, dois avisos",
+   "kind": "title1",
+   "maxW": 1330
+  }
+ },
+ "designSystems": []
+}

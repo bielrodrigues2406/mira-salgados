@@ -94,4 +94,5 @@ contra PostgreSQL 18, build e construção das imagens Docker.
 - [Decisões de arquitetura](docs/adr)
 - [Análise crítica da especificação](docs/analise-critica.md)
 - [Proposta de encomendas e notificações](docs/proposta-encomendas-e-notificacoes.md)
+- [Proposta de misto, filtros e telas novas](docs/proposta-misto-filtros-e-telas.md)
 - [Design de interface](design/README.md)
