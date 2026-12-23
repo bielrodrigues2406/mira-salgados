@@ -143,16 +143,18 @@ configuração das 7h, e a tela atual expõe opções técnicas que não fazem s
 Proposta:
 
 - A tela mostra só o grupo e dois avisos: **Lista das encomendas** e **Encomenda nova ou alterada**.
-- A lista pode sair **na véspera** ou no próprio dia, no horário escolhido. A véspera é nova: o
-  agendador só resume o próprio dia.
+- A lista pode sair **na véspera**, no próprio dia ou nos dois, cada um com o seu horário. A véspera é
+  nova: o agendador só resume o próprio dia. A chave do resumo no ADR 0019 usa regra, destino e data;
+  com os dois envios ligados, a mesma data de entrega gera duas listas e não pode ser tratada como
+  duplicata.
 - A lista pode levar todas as encomendas ou só as que têm assados, e mostra "N mistos a definir".
 - Código do grupo (JID), espera em segundos, janela de recuperação e modalidades ficam com o valor
   padrão, fora da tela. Envios incertos só aparecem quando houver algum.
 - Prévia, teste, pausa e histórico continuam.
 
-**Nome do cliente no grupo.** O ADR 0019 exclui dados pessoais da projeção. As telas mostram o nome
-como opção, mas isso depende da decisão do dono e de uma revisão do ADR. Telefone, endereço e valores
-continuam fora do bot em qualquer caso; a tela de exemplo do bot já não mostra endereço.
+**Nome do cliente no grupo.** O dono autorizou. O ADR 0019 exclui dados pessoais da projeção e precisa
+ser revisto para aceitar só o nome, com a opção de desligar na tela. Trocar o cliente do pedido passa
+a mudar o hash e gerar correção. Telefone, endereço e valores continuam fora do bot.
 
 ## Ordem sugerida
 
@@ -164,12 +166,13 @@ continuam fora do bot em qualquer caso; a tela de exemplo do bot já não mostra
 A migration do misto precisa de um timestamp maior que `1791600000000`, porque os PRs 14 e 15 já usam
 `1791500000000` e `1791600000000`.
 
-## Decisões do dono ainda abertas
+## Decisões do dono
 
-1. O cento misto custa o mesmo quando leva um salgado mais caro, como bacalhau? As telas consideram que
-   sim.
-2. O nome do cliente pode aparecer no grupo do bot?
-3. A lista do bot sai na véspera ou no próprio dia? A sugestão é na véspera, às 18h.
+- **Nome do cliente no grupo do bot:** pode aparecer.
+- **Quando a lista sai:** sem limitação. A tela permite véspera, próprio dia ou os dois.
+- **Preço do misto com salgado mais caro: em aberto.** Se entrar bolinha de bacalhau (R$ 200 o cento)
+  num cento de misto (R$ 110), o cliente paga os mesmos R$ 110, paga a diferença, ou o bacalhau não
+  pode entrar no misto? As telas consideram o preço fixo.
 
 ## Pontos para o Antigravity revisar
 
