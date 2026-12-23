@@ -1,7 +1,7 @@
 # Misto, filtros e telas novas
 
-Proposta para revisão do Antigravity, baseada em `8ffaed9` (a versão no ar). Nada daqui foi
-programado. As telas estão em [`design/telas-novas`](../design/telas-novas/README.md), em imagem e em
+Proposta para revisão do Antigravity, baseada em `8ffaed9` (a versão no ar). O misto está programado
+([ADR 0020](adr/0020-salgado-misto.md)), nas telas atuais; o restante ainda não. As telas novas estão em [`design/telas-novas`](../design/telas-novas/README.md), em imagem e em
 HTML.
 
 ## O que foi pedido
@@ -31,7 +31,7 @@ bacalhau, as 20 custam o preço do bacalhau e as outras 80 o preço do salgado e
 A versão anterior desta proposta tratava o misto como um item de R$ 110 o cento, com total fixo e rateio
 entre os sabores. Estava errada e foi descartada.
 
-### Regras propostas
+### Regras
 
 - O pedido guarda a quantidade de mistos. Cada sabor escolhido vira um **item comum do pedido**, com
   preparo, produtor e preço vigente copiado na hora da escolha, e desconta do que falta definir.
@@ -53,9 +53,10 @@ entre os sabores. Estava errada e foi descartada.
 
 ### Dados
 
-Tabela nova, por exemplo `mistos_pedido`: `id`, `pedido_id`, `unidades` (> 0), observação e datas. Em
-`itens_pedido`, uma coluna opcional `misto_id`. O que falta é `unidades` menos a soma das unidades dos
-itens ligados, validado no agregado sob o mesmo `FOR UPDATE` do pedido (ADR 0011) e auditado.
+`pedidos.unidades_misto` guarda a quantidade e `itens_pedido.do_misto` marca os sabores. Um pedido tem no
+máximo um misto, então a tabela `mistos_pedido` da versão anterior não foi necessária. O que falta é a
+quantidade menos a soma das unidades dos itens marcados, validado no agregado sob o mesmo `FOR UPDATE` do
+pedido (ADR 0011) e auditado.
 
 `produtor_id` e `preparo` continuam `NOT NULL`, porque só existem itens com sabor. A quantidade
 fracionada do cento já atende partes como 20 salgados (0,2 cento).
@@ -63,9 +64,9 @@ fracionada do cento já atende partes como 20 salgados (0,2 cento).
 ### Efeito nos outros módulos
 
 Como cada sabor é um item comum, produção, a receber, faturamento, itens vendidos e desconto continuam
-com as contas de hoje. Falta mostrar o que está a definir. **Atenção:** as consultas de produção e de
-acerto partem de `itens_pedido`, então um pedido só com misto a definir sumiria delas sem erro. Um teste de
-integração precisa cobrir, em todas as rotas, um item normal, um misto parcial e um misto vazio.
+com as contas de hoje. **Atenção:** as consultas de produção e de acerto partem de `itens_pedido`, então um
+pedido só com misto a definir sumiria delas sem erro. O teste de integração `misto.spec.ts` cobre um item
+normal, um misto parcial e um misto vazio.
 
 | Ponto                                  | Efeito                                                        |
 | -------------------------------------- | ------------------------------------------------------------- |
@@ -74,7 +75,7 @@ integração precisa cobrir, em todas as rotas, um item normal, um misto parcial
 | Painel                                 | Alerta de misto a definir                                     |
 | Lista de pedidos                       | Etiqueta e filtro de misto sem sabor                          |
 | `shared/utils/mensagens.ts`            | "N mistos a definir"; o resumo ao cliente diz que falta preço |
-| Projeção e hash de notificação (PR 15) | Incluir os mistos a definir; os sabores já entram como itens  |
+| Projeção e hash de notificação (PR 15) | Falta: incluir os mistos a definir ao juntar com o PR 15      |
 
 ## Informação que não pode se perder
 
@@ -200,13 +201,12 @@ a mudar o hash e gerar correção. Telefone, endereço e valores continuam fora 
 
 ## Ordem sugerida
 
-1. Misto, mensagem do WhatsApp e saída de Planilha e Imprimir.
+1. Misto (feito). Mensagem do WhatsApp e saída de Planilha e Imprimir.
 2. Filtro de data e as telas de Pedidos, Início, Produção, Relatórios e Produtos. Novo pedido em uma
    tela depende dos PRs 13 e 14.
 3. Bot: PRs 15 e 16 com o misto, a véspera, a tela simples, a instalação e o teste em grupo separado.
 
-A migration do misto precisa de um timestamp maior que `1791600000000`, porque os PRs 14 e 15 já usam
-`1791500000000` e `1791600000000`.
+A migration do misto é a `1791700000000`, depois das `1791500000000` e `1791600000000` dos PRs 14 e 15.
 
 ## Decisões do dono
 

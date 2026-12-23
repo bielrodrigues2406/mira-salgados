@@ -24,6 +24,7 @@ function pedido(numero: number, dados: Partial<PedidoResumo> = {}): PedidoResumo
     horarioEntrega: null,
     cliente: { id: 'c1', nome: 'Ana Paula Ribeiro' },
     quantidadeItens: 1,
+    mistoADefinir: 0,
     totalCentavos: 9500,
     totalPagoCentavos: 0,
     saldoDevedorCentavos: 9500,
@@ -42,13 +43,14 @@ describe('ListaPedidos', () => {
   let backend: HttpTestingController;
   let tela: HTMLElement;
 
-  function montar(): void {
+  function montar(misto?: string): void {
     TestBed.configureTestingModule({
       imports: [ListaPedidos],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     backend = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ListaPedidos);
+    fixture.componentRef.setInput('misto', misto);
     tela = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
   }
@@ -85,7 +87,14 @@ describe('ListaPedidos', () => {
     }
     // O cartão da produção de hoje faz a sua própria consulta; aqui, dia sem produção.
     for (const producao of backend.match((r) => r.url === '/api/v1/relatorios/producao-do-dia')) {
-      producao.flush({ data: { quantidadePedidos: 0, porProdutor: [], consolidado: [] } });
+      producao.flush({
+        data: {
+          quantidadePedidos: 0,
+          mistoADefinir: { unidades: 0, pedidos: [] },
+          porProdutor: [],
+          consolidado: [],
+        },
+      });
     }
     await fixture.whenStable();
     return pendentes;
@@ -186,5 +195,20 @@ describe('ListaPedidos', () => {
     for (const requisicao of secoes) requisicao.flush(pagina([]));
     await fixture.whenStable();
     expect(tela.textContent).toContain('Nenhuma encomenda encontrada');
+  });
+
+  it('chega filtrada pelos mistos sem sabor e marca no cartão', async () => {
+    montar('sem-sabor');
+    const consultas = await responder({
+      hoje: [pedido(7, { mistoADefinir: 280, totalCentavos: 1800, saldoDevedorCentavos: 1800 })],
+    });
+
+    expect(consultas.filter((r) => r.request.params.get('mistoADefinir') === 'true')).toHaveLength(
+      3,
+    );
+    const cartao = tela.querySelector('ms-cartao-pedido')?.textContent.replace(/\s+/g, ' ');
+    expect(cartao).toContain('280 mistos sem sabor');
+    expect(cartao).toContain('R$ 18,00 até agora');
+    expect(tela.querySelector('.contador')?.textContent.trim()).toBe('1');
   });
 });

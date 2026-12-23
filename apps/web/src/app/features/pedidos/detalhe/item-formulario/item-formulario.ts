@@ -26,6 +26,7 @@ import { ErrosDoCampo } from '../../../../shared/components/erros-do-campo/erros
 import { Icone } from '../../../../shared/components/icone/icone';
 import { MoedaPipe } from '../../../../shared/pipes/moeda.pipe';
 import { idUnico } from '../../../../shared/utils/id-unico';
+import { numero } from '../../../../shared/utils/textos';
 
 export interface OpcaoProdutor {
   id: string;
@@ -36,6 +37,7 @@ export interface OpcaoProdutor {
 export type SalvarItem = (item: NovoItem) => Promise<string | null>;
 
 const UNIDADES_POR_CENTO = 100;
+const ATALHOS_DO_MISTO = [50, 100, 150];
 
 /**
  * Novo item: o produto define as combinações com preço vigente e o produtor
@@ -51,6 +53,8 @@ export class ItemFormulario {
   /** Produtos ativos com preços vigentes. */
   readonly produtos = input.required<readonly Produto[]>();
   readonly produtores = input.required<readonly OpcaoProdutor[]>();
+  /** Quantos mistos faltam definir; null quando o item não é do misto. */
+  readonly faltamNoMisto = input<number | null>(null);
   readonly salvar = input.required<SalvarItem>();
   readonly cancelar = output();
 
@@ -78,6 +82,12 @@ export class ItemFormulario {
         () => (this.precoEscolhido()?.unidadeVenda === 'CENTO' ? 100000 : 1000),
         { message: 'Quantidade acima do limite permitido.' },
       );
+      validate(campo.quantidade, ({ value }) => {
+        const faltam = this.faltamNoMisto();
+        return faltam !== null && value() > faltam
+          ? { kind: 'misto', message: `No misto só faltam ${numero(faltam)}.` }
+          : null;
+      });
       validate(campo.quantidade, ({ value }) =>
         Number.isInteger(value())
           ? null
@@ -126,6 +136,19 @@ export class ItemFormulario {
       salgados: quantidade,
     };
   });
+  /** Quantidades de um toque no misto: as comuns que ainda cabem e o resto todo. */
+  protected readonly atalhos = computed(() => {
+    const faltam = this.faltamNoMisto();
+    if (faltam === null) return [];
+    return [
+      ...ATALHOS_DO_MISTO.filter((unidades) => unidades < faltam).map((unidades) => ({
+        unidades,
+        rotulo: numero(unidades),
+      })),
+      { unidades: faltam, rotulo: `Todos (${numero(faltam)})` },
+    ];
+  });
+  protected readonly quantidadeAtual = computed(() => this.valores().quantidade);
   protected readonly rotuloDaQuantidade = computed(() => {
     return 'Quantidade de salgados';
   });
@@ -139,6 +162,10 @@ export class ItemFormulario {
 
   constructor() {
     afterNextRender(() => this.campoProduto()?.nativeElement.focus());
+  }
+
+  protected usarQuantidade(quantidade: number): void {
+    this.valores.update((atuais) => ({ ...atuais, quantidade }));
   }
 
   /** Ao trocar de produto, sugere a primeira combinação e o produtor padrão dele. */
@@ -162,6 +189,7 @@ export class ItemFormulario {
       quantidade: preco.unidadeVenda === 'CENTO' ? quantidade / UNIDADES_POR_CENTO : quantidade,
       produtorId,
       observacao: observacao.trim() || null,
+      ...(this.faltamNoMisto() === null ? {} : { doMisto: true }),
     };
   }
 }

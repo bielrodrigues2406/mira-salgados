@@ -59,7 +59,7 @@ describe('NovoPedido', () => {
     await fixture.whenStable();
 
     expect(tela.textContent).toContain('Endereço de entrega');
-    expect(tela.querySelectorAll('input:not([type="radio"]), select')).toHaveLength(5);
+    expect(tela.querySelectorAll('input:not([type="radio"]), select')).toHaveLength(6);
     expect(tela.textContent).not.toContain('Taxa');
     expect(tela.textContent).not.toContain('Entregador');
   });
@@ -95,6 +95,7 @@ describe('NovoPedido', () => {
       descontoCentavos: 0,
       observacao: null,
       enderecoEntrega: null,
+      unidadesMisto: null,
     });
     criacao.flush({ data: { id: 'novo' } });
 
@@ -200,6 +201,28 @@ describe('NovoPedido', () => {
     enviar();
     const criacao = await aguardar((url) => url === '/api/v1/pedidos');
     expect(criacao.request.body).toMatchObject({ clienteId: 'c9', enderecoEntrega: 'Rua A, 1' });
+    criacao.flush({ data: { id: 'novo' } });
+  });
+
+  it('cria já com a quantidade de mistos, sem pedir sabores', async () => {
+    await montar();
+    await escolherCliente({ id: 'c1', nome: 'Ana', telefone: null, endereco: null });
+    const campo = [...tela.querySelectorAll('label')].find((rotulo) =>
+      rotulo.textContent.includes('Salgados mistos'),
+    )?.control as HTMLInputElement | undefined;
+    if (!campo) throw new Error('Campo do misto não encontrado');
+    campo.value = 'uns 300';
+    campo.dispatchEvent(new Event('input'));
+    enviar();
+    await fixture.whenStable();
+    expect(tela.textContent).toContain('Use uma quantidade inteira, como 300.');
+
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    campo.value = '1.300';
+    campo.dispatchEvent(new Event('input'));
+    enviar();
+    const criacao = await aguardar((url) => url === '/api/v1/pedidos');
+    expect(criacao.request.body).toMatchObject({ unidadesMisto: 1300 });
     criacao.flush({ data: { id: 'novo' } });
   });
 });

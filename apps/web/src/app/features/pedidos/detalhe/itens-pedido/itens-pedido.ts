@@ -20,16 +20,28 @@ import { ChipPreparo } from '../../../../shared/components/chip-preparo/chip-pre
 import { ErrosDoCampo } from '../../../../shared/components/erros-do-campo/erros-do-campo';
 import { Icone } from '../../../../shared/components/icone/icone';
 import { MoedaPipe } from '../../../../shared/pipes/moeda.pipe';
+import { idUnico } from '../../../../shared/utils/id-unico';
 import type { AlteracaoDoPedido } from '../alteracao';
 import {
   ItemFormulario,
   type OpcaoProdutor,
   type SalvarItem,
 } from '../item-formulario/item-formulario';
+import { QuantidadeMisto } from '../quantidade-misto/quantidade-misto';
 
 @Component({
   selector: 'ms-itens-pedido',
-  imports: [Chip, ChipPreparo, ErrosDoCampo, FormField, FormRoot, Icone, ItemFormulario, MoedaPipe],
+  imports: [
+    Chip,
+    ChipPreparo,
+    ErrosDoCampo,
+    FormField,
+    FormRoot,
+    Icone,
+    ItemFormulario,
+    MoedaPipe,
+    QuantidadeMisto,
+  ],
   templateUrl: './itens-pedido.html',
   styleUrl: './itens-pedido.css',
 })
@@ -39,7 +51,20 @@ export class ItensPedido {
   readonly pedido = input.required<PedidoDetalhe>();
   readonly produtos = input.required<readonly Produto[]>();
   readonly produtores = input.required<readonly OpcaoProdutor[]>();
+  /** true mostra só os sabores do misto; false, os demais itens. */
+  readonly doMisto = input(false);
   readonly alterado = output<AlteracaoDoPedido>();
+
+  protected readonly id = idUnico('itens');
+  protected readonly itens = computed(() =>
+    this.pedido().itens.filter((item) => item.doMisto === this.doMisto()),
+  );
+  protected readonly faltamNoMisto = computed(() =>
+    this.doMisto() ? (this.pedido().misto?.aDefinir ?? 0) : null,
+  );
+  protected readonly podeAdicionar = computed(
+    () => this.editavel() && (!this.doMisto() || (this.faltamNoMisto() ?? 0) > 0),
+  );
 
   protected readonly unidades = (item: ItemPedido): number =>
     item.unidadeVenda === 'CENTO' ? Math.round(item.quantidade * 100) : item.quantidade;

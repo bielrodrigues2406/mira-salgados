@@ -79,6 +79,8 @@ export class ProducaoDaSemana {
       return {
         ...dia,
         produtores,
+        // Misto sem sabor ainda não é de nenhum produtor.
+        mistoADefinir: { unidades: 0, pedidos: [] },
         unidades: produtores.reduce((soma, carga) => soma + carga.unidades, 0),
       };
     });
@@ -140,6 +142,11 @@ export class ProducaoDaSemana {
     this.dias().reduce((soma, dia) => soma + dia.unidades, 0),
   );
 
+  /** Já com o filtro: some quando se olha um produtor só. */
+  protected readonly mistoADefinir = computed(() =>
+    this.dias().reduce((soma, dia) => soma + dia.mistoADefinir.unidades, 0),
+  );
+
   /** Mensagem da semana, só do produtor escolhido quando há filtro. */
   protected readonly mensagem = computed(() => mensagemDaSemana(this.producao(), this.filtro()));
 
@@ -148,8 +155,8 @@ export class ProducaoDaSemana {
     return csv(
       `producao-da-semana-${de}`,
       ['Data', 'Produtor', 'Produto', 'Preparo', 'Salgados'],
-      this.dias().flatMap((dia) =>
-        dia.produtores.flatMap((carga) =>
+      this.dias().flatMap((dia) => [
+        ...dia.produtores.flatMap((carga) =>
           carga.salgados.map((salgado) => [
             dia.data,
             carga.produtor.nome,
@@ -158,7 +165,10 @@ export class ProducaoDaSemana {
             salgado.unidades,
           ]),
         ),
-      ),
+        ...(dia.mistoADefinir.unidades > 0
+          ? [[dia.data, '', 'Misto sem sabor', '', dia.mistoADefinir.unidades]]
+          : []),
+      ]),
     );
   };
 

@@ -25,6 +25,8 @@ export class FaturamentoDto {
   fiadoCentavos: number;
   aReceberCentavos: number;
   ticketMedioCentavos: number;
+  /** Mistos sem sabor no período, ainda sem preço. */
+  mistoADefinir: number;
   porDia: DiaDeFaturamentoDto[];
 
   static de(de: string, ate: string, faturamento: Faturamento): FaturamentoDto {
@@ -39,6 +41,7 @@ export class FaturamentoDto {
       fiadoCentavos: faturamento.fiado,
       aReceberCentavos: faturamento.aReceber,
       ticketMedioCentavos: faturamento.ticketMedio,
+      mistoADefinir: faturamento.mistoADefinir,
       porDia: faturamento.porDia.map((dia) =>
         Object.assign(new DiaDeFaturamentoDto(), {
           data: dia.data,

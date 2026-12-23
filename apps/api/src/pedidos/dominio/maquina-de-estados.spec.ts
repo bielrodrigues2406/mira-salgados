@@ -32,6 +32,7 @@ function erroDe(acao: () => void): BusinessRuleError {
 const PRONTO: EstadoParaTransicao = {
   quantidadeItens: 1,
   pagamentosAtivos: 0,
+  misto: null,
 };
 
 describe('máquina de estados do pedido', () => {
@@ -84,6 +85,31 @@ describe('máquina de estados do pedido', () => {
     expect(erro.code).toBe('PEDIDO_COM_PAGAMENTOS');
     expect(() => {
       validarCondicoesDaTransicao('CANCELADO', { ...PRONTO, quantidadeItens: 0 });
+    }).not.toThrow();
+  });
+
+  it('confirma um pedido só com misto, ainda sem nenhum sabor', () => {
+    expect(() => {
+      validarCondicoesDaTransicao('CONFIRMADO', {
+        ...PRONTO,
+        quantidadeItens: 0,
+        misto: { unidades: 300, definidas: 0, aDefinir: 300 },
+      });
+    }).not.toThrow();
+  });
+
+  it('só conclui o misto quando todos os sabores estão definidos', () => {
+    expect(() => {
+      validarCondicoesDaTransicao('CONCLUIDO', {
+        ...PRONTO,
+        misto: { unidades: 300, definidas: 120, aDefinir: 180 },
+      });
+    }).toThrow(/180 sem sabor definido/);
+    expect(() => {
+      validarCondicoesDaTransicao('CONCLUIDO', {
+        ...PRONTO,
+        misto: { unidades: 300, definidas: 300, aDefinir: 0 },
+      });
     }).not.toThrow();
   });
 });

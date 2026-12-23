@@ -6,6 +6,12 @@ interface Referencia {
   nome: string;
 }
 
+/** Mistos ainda sem sabor: sem preparo, sem produtor e sem preço. */
+export interface MistoADefinir {
+  unidades: number;
+  pedidos: { id: string; numero: number; unidades: number }[];
+}
+
 export interface ItemNaProducao {
   id: string;
   produto: Referencia;
@@ -26,7 +32,9 @@ export interface PedidoNaProducao {
   observacao: string | null;
   enderecoEntrega: string | null;
   cliente: Referencia;
+  /** Inclui os mistos sem sabor. */
   unidades: number;
+  mistoADefinir: number;
   itens: ItemNaProducao[];
 }
 
@@ -59,7 +67,9 @@ export interface ProducaoDoDia {
   data: string;
   quantidadePedidos: number;
   quantidadeProdutores: number;
+  /** Inclui os mistos sem sabor. */
   unidades: number;
+  mistoADefinir: MistoADefinir;
   /** Os três preparos, sempre na mesma ordem. */
   porPreparo: { preparo: Preparo; unidades: number }[];
   /** Carga de cada produtor, da maior para a menor. */
@@ -85,7 +95,9 @@ export interface DiaDeProducao {
   /** AAAA-MM-DD */
   data: string;
   quantidadePedidos: number;
+  /** Inclui os mistos sem sabor. */
   unidades: number;
+  mistoADefinir: MistoADefinir;
   /** Da maior carga para a menor. */
   produtores: ProdutorNoDia[];
 }

@@ -10,6 +10,7 @@ import {
   type ClienteEscolhido,
   SeletorCliente,
 } from '../../../shared/components/seletor-cliente/seletor-cliente';
+import { MAXIMO_DE_MISTOS } from '../maximo-de-mistos';
 
 /** Grava os dados e devolve a mensagem de erro, ou null se deu certo. */
 export type SalvarPedido = (dados: DadosPedido) => Promise<string | null>;
@@ -21,6 +22,8 @@ interface Valores {
   horarioEntrega: string;
   desconto: string;
   observacao: string;
+  /** Texto para poder ficar vazio: o misto é opcional. */
+  unidadesMisto: string;
   /** Entrega no endereço do cadastro do cliente ou em outro, só deste pedido. */
   enderecoModo: 'CLIENTE' | 'OUTRO';
   enderecoOutro: string;
@@ -37,7 +40,16 @@ function valoresDe(dados: DadosPedido, enderecoDoCliente: string | null): Valore
     horarioEntrega: dados.horarioEntrega ?? '',
     desconto: dados.descontoCentavos > 0 ? centavosParaTexto(dados.descontoCentavos) : '',
     observacao: dados.observacao ?? '',
+    unidadesMisto: dados.unidadesMisto ? String(dados.unidadesMisto) : '',
   };
+}
+
+/** Quantidade opcional: vazio é null; texto inválido é undefined. */
+function mistosDeTexto(texto: string): number | null | undefined {
+  const limpo = texto.trim().replace(/\./g, '');
+  if (limpo === '') return null;
+  const unidades = /^\d+$/.test(limpo) ? Number(limpo) : 0;
+  return unidades >= 1 && unidades <= MAXIMO_DE_MISTOS ? unidades : undefined;
 }
 
 /** Valor opcional em reais: vazio é zero; texto inválido é null. */
@@ -59,6 +71,8 @@ export class PedidoFormulario {
   readonly inicial = input.required<DadosPedido>();
   readonly clienteInicial = input<ClienteEscolhido | null>(null);
   readonly rotuloSalvar = input('Salvar pedido');
+  /** Ao criar; depois, o misto é alterado no próprio pedido, junto dos sabores. */
+  readonly comMisto = input(false);
   readonly salvar = input.required<SalvarPedido>();
   readonly cancelar = output();
 
@@ -85,6 +99,11 @@ export class PedidoFormulario {
       validate(campo.desconto, ({ value }) =>
         centavosOpcionais(value()) === null
           ? { kind: 'formato', message: 'Use um valor como 20,00.' }
+          : undefined,
+      );
+      validate(campo.unidadesMisto, ({ value }) =>
+        mistosDeTexto(value()) === undefined
+          ? { kind: 'formato', message: 'Use uma quantidade inteira, como 300.' }
           : undefined,
       );
       maxLength(campo.observacao, 500, { message: 'Use no máximo 500 caracteres.' });
@@ -122,6 +141,7 @@ export class PedidoFormulario {
       horarioEntrega: valores.horarioEntrega || null,
       descontoCentavos: centavosOpcionais(valores.desconto) ?? 0,
       observacao: valores.observacao.trim() || null,
+      ...(this.comMisto() ? { unidadesMisto: mistosDeTexto(valores.unidadesMisto) ?? null } : {}),
     };
   }
 }

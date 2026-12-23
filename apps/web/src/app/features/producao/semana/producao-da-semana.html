@@ -31,7 +31,7 @@
   }
 </div>
 
-@if (totaisPorSalgado().length > 0) {
+@if (totaisPorSalgado().length > 0 || mistoADefinir() > 0) {
   <section class="cartao totais" aria-labelledby="titulo-totais">
     <h2 id="titulo-totais" class="texto-rotulo">Total do período por salgado</h2>
     <ul class="totais-lista">
@@ -43,6 +43,14 @@
             @if (divisao(total); as partes) {
               <span class="texto-legenda numerico">{{ partes }}</span>
             }
+          </span>
+        </li>
+      }
+      @if (mistoADefinir() > 0) {
+        <li class="total-linha">
+          <span class="total-numero numerico">{{ numero(mistoADefinir()) }}</span>
+          <span class="total-textos">
+            <span class="total-nome misto">Misto sem sabor definido</span>
           </span>
         </li>
       }
@@ -82,6 +90,14 @@
                   </li>
                 }
               </ul>
+            </li>
+          }
+          @if (dia.mistoADefinir.unidades > 0) {
+            <li class="carga">
+              <div class="carga-linha misto">
+                <span class="carga-nome">Misto sem sabor definido</span>
+                <span class="carga-total numerico">{{ numero(dia.mistoADefinir.unidades) }}</span>
+              </div>
             </li>
           }
         </ul>

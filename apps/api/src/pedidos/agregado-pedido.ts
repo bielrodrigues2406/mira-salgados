@@ -5,6 +5,7 @@ import { BusinessRuleError, NotFoundError } from '../common/errors/domain.errors
 import { formatarReais } from '../common/utils/dinheiro.js';
 import { resumoFinanceiro, type ResumoFinanceiro } from './dominio/calculos.js';
 import { STATUS_EDITAVEIS } from './dominio/enums.js';
+import { resumirMisto, unidadesDefinidas } from './dominio/misto.js';
 import { ItemPedido } from './itens/item-pedido.entity.js';
 import { Pagamento } from './pagamentos/pagamento.entity.js';
 import { Pedido } from './pedido.entity.js';
@@ -21,11 +22,16 @@ export function pagamentosAtivos(pagamentos: readonly Pagamento[]): Pagamento[] 
 }
 
 export function resumir(
-  pedido: Pick<Pedido, 'desconto'>,
+  pedido: Pick<Pedido, 'desconto' | 'unidadesMisto'>,
   itens: readonly ItemPedido[],
   pagamentos: readonly Pagamento[],
 ): ResumoFinanceiro {
-  return resumoFinanceiro(itens, pedido.desconto, pagamentosAtivos(pagamentos));
+  return resumoFinanceiro(
+    itens,
+    pedido.desconto,
+    pagamentosAtivos(pagamentos),
+    resumirMisto(pedido.unidadesMisto, itens)?.aDefinir,
+  );
 }
 
 export function garantirEditavel(pedido: Pedido): void {
@@ -43,11 +49,15 @@ export function garantirEditavel(pedido: Pedido): void {
  * abaixo do que já foi pago, e num pedido confirmado o desconto não passa do
  * valor dos itens (a divisão entre produtores parte desse valor, decisão D3).
  * No rascunho o desconto pode anteceder os itens; a regra vale ao confirmar.
+ *
+ * Com misto, sinal e desconto são combinados antes de os sabores terem preço:
+ * as duas regras esperam a conclusão, quando todos já estão definidos.
  */
 export function garantirConsistenciaFinanceira(
-  pedido: Pick<Pedido, 'status'>,
+  pedido: Pick<Pedido, 'status' | 'unidadesMisto'>,
   resumo: ResumoFinanceiro,
 ): void {
+  if (pedido.unidadesMisto !== null && pedido.status !== 'CONCLUIDO') return;
   if (pedido.status !== 'RASCUNHO' && resumo.desconto > resumo.subtotal) {
     throw new BusinessRuleError(
       'DESCONTO_MAIOR_QUE_SUBTOTAL',
@@ -60,6 +70,29 @@ export function garantirConsistenciaFinanceira(
     throw new BusinessRuleError(
       'TOTAL_MENOR_QUE_PAGO',
       `O total ficaria abaixo do que já foi pago (${formatarReais(resumo.totalPago)}). Estorne um pagamento antes.`,
+    );
+  }
+}
+
+/** Sabores nunca passam da quantidade combinada, e o pedido em vigor nunca fica vazio. */
+export function garantirConteudo(
+  pedido: Pick<Pedido, 'status' | 'unidadesMisto'>,
+  itens: readonly ItemPedido[],
+): void {
+  const definidas = unidadesDefinidas(itens);
+  if (definidas > (pedido.unidadesMisto ?? 0)) {
+    throw new BusinessRuleError(
+      'MISTO_EXCEDIDO',
+      pedido.unidadesMisto === null
+        ? `O misto já tem ${definidas} com sabor definido. Tire os sabores antes de remover o misto.`
+        : `Os sabores somam ${definidas} e o misto tem ${pedido.unidadesMisto}. Diminua um sabor ou aumente o misto.`,
+      { definidas, unidades: pedido.unidadesMisto },
+    );
+  }
+  if (pedido.status === 'CONFIRMADO' && itens.length === 0 && pedido.unidadesMisto === null) {
+    throw new BusinessRuleError(
+      'PEDIDO_SEM_ITENS',
+      'Um pedido confirmado precisa de ao menos um item. Cancele o pedido se nada será entregue.',
     );
   }
 }

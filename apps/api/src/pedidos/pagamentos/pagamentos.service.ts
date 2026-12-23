@@ -5,6 +5,7 @@ import { AuditoriaService } from '../../auditoria/auditoria.service.js';
 import { BusinessRuleError, NotFoundError } from '../../common/errors/domain.errors.js';
 import { centavos, formatarReais, subtrair } from '../../common/utils/dinheiro.js';
 import { AgregadoPedidoService, type PedidoAgregado, resumir } from '../agregado-pedido.js';
+import { resumirMisto } from '../dominio/misto.js';
 import type { NovoPagamentoDto } from './dto/novo-pagamento.dto.js';
 import { Pagamento } from './pagamento.entity.js';
 
@@ -19,7 +20,8 @@ export class PagamentosService {
   /**
    * Dinheiro e PIX abatem o saldo e não podem passar dele: troco não é
    * pagamento. O fiado só marca o que ficou para depois (decisão D1), então
-   * vale no máximo o saldo que ainda não está marcado como fiado.
+   * vale no máximo o saldo que ainda não está marcado como fiado. Com misto
+   * sem sabor o total ainda não é conhecido, e o sinal pode passar do parcial.
    */
   registrar(pedidoId: string, dados: NovoPagamentoDto, autorId: string): Promise<PedidoAgregado> {
     return this.dataSource.transaction(async (manager) => {
@@ -38,7 +40,9 @@ export class PagamentosService {
         dados.forma === 'FIADO'
           ? subtrair(resumo.saldoDevedor, resumo.totalFiado)
           : resumo.saldoDevedor;
-      if (valor > limite) {
+      const aDefinir = resumirMisto(pedido.unidadesMisto, itens)?.aDefinir ?? 0;
+      const ehSinal = aDefinir > 0 && dados.forma !== 'FIADO';
+      if (valor > limite && !ehSinal) {
         throw new BusinessRuleError(
           'PAGAMENTO_ACIMA_DO_SALDO',
           limite > 0

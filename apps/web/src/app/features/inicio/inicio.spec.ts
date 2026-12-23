@@ -78,6 +78,7 @@ function painel(produz: boolean): Painel {
       },
       fiados: { totalEmAbertoCentavos: 5000, quantidadePedidos: 1 },
       rascunhos: 2,
+      mistoADefinir: { unidades: 0, pedidos: [] },
     },
   };
 }
@@ -158,5 +159,31 @@ describe('Inicio', () => {
     expect(tela.textContent).not.toContain('O que você fez');
     expect(tela.textContent).toContain('Semana da família');
     expect(textos('.proximo-numero')).toEqual(['–', '800', '–', '–', '–', '–']);
+  });
+
+  it('avisa dos mistos sem sabor e leva ao pedido, ou à lista quando são vários', async () => {
+    const um = painel(false);
+    um.familia.mistoADefinir = {
+      unidades: 300,
+      pedidos: [{ id: 'p7', numero: 7, unidades: 300 }],
+    };
+    await abrir(um);
+    expect(textos('.aviso-texto')[1]).toBe('300 mistos sem sabor nos próximos dias (pedido #7)');
+    expect(tela.querySelectorAll('a.aviso')[1]?.getAttribute('href')).toBe('/pedidos/p7');
+
+    TestBed.resetTestingModule();
+    const varios = painel(false);
+    varios.familia.mistoADefinir = {
+      unidades: 400,
+      pedidos: [
+        { id: 'p7', numero: 7, unidades: 300 },
+        { id: 'p9', numero: 9, unidades: 100 },
+      ],
+    };
+    await abrir(varios);
+    expect(textos('.aviso-texto')[1]).toContain('400 mistos sem sabor');
+    expect(tela.querySelectorAll('a.aviso')[1]?.getAttribute('href')).toBe(
+      '/pedidos?misto=sem-sabor',
+    );
   });
 });

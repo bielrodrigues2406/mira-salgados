@@ -1,3 +1,4 @@
+import type { MistoADefinir } from './producao';
 import type { Preparo } from './produto';
 
 interface Referencia {
@@ -36,6 +37,8 @@ export interface AcertoDiario {
   semPagamento: { valorCentavos: number; pedidos: number[] };
   totalProduzidoCentavos: number;
   produtores: ParteDoProdutor[];
+  /** Fora dos valores até os sabores serem escolhidos. */
+  mistoADefinir: MistoADefinir;
 }
 
 /** Datas de entrega de `de` a `ate`, inclusive (AAAA-MM-DD). */
@@ -56,6 +59,8 @@ export interface Faturamento extends Periodo {
   /** Faturado e ainda não recebido, fiado incluído. */
   aReceberCentavos: number;
   ticketMedioCentavos: number;
+  /** Mistos sem sabor, fora das unidades e dos valores. */
+  mistoADefinir: number;
   /** Só os dias com pedidos. */
   porDia: { data: string; quantidadePedidos: number; faturamentoCentavos: number }[];
 }
@@ -85,6 +90,8 @@ export interface ProducaoDoProdutor {
 export interface ResumoDeVolume {
   unidades: number;
   valorCentavos: number;
+  /** Mistos sem sabor, fora da conta. */
+  mistoADefinir: number;
 }
 
 /** Volume do período e quanto todos do filtro têm a receber. */

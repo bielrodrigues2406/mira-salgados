@@ -6,6 +6,7 @@ import { STATUS_EM_VIGOR } from '../../pedidos/dominio/enums.js';
 import { ItemPedido } from '../../pedidos/itens/item-pedido.entity.js';
 import { Pagamento } from '../../pedidos/pagamentos/pagamento.entity.js';
 import type { Preparo, UnidadeVenda } from '../../produtos/preco-produto.entity.js';
+import { MistosADefinirService } from '../misto/mistos-a-definir.service.js';
 import {
   type AcertoDiario,
   calcularAcerto,
@@ -37,7 +38,10 @@ interface PagamentosCrus {
 
 @Injectable()
 export class AcertoDiarioService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly mistos: MistosADefinirService,
+  ) {}
 
   /**
    * Pedidos confirmados e concluídos com entrega na data, com os pagamentos
@@ -49,14 +53,19 @@ export class AcertoDiarioService {
   }
 
   /**
-   * Acerto de cada dia do intervalo, com as mesmas regras de daData, em duas
+   * Acerto de cada dia do intervalo, com as mesmas regras de daData, em três
    * consultas. Cada dia é calculado à parte.
    * Dias sem pedidos ficam fora do mapa.
    */
   async porDia(de: string, ate: string): Promise<Map<string, AcertoDiario>> {
-    const itens = await this.itens('pedido.dataEntrega BETWEEN :de AND :ate', { de, ate });
+    const [itens, mistos] = await Promise.all([
+      this.itens('pedido.dataEntrega BETWEEN :de AND :ate', { de, ate }),
+      this.mistos.noIntervalo(de, ate),
+    ]);
 
-    const pedidoIds = [...new Set(itens.map((item) => item.pedidoId))];
+    const pedidoIds = [
+      ...new Set([...itens.map((item) => item.pedidoId), ...mistos.map((misto) => misto.id)]),
+    ];
     const pagamentos =
       pedidoIds.length === 0
         ? []
@@ -82,10 +91,15 @@ export class AcertoDiarioService {
 
     const somas = pagamentos.map(paraPagamentos);
     const porData = Map.groupBy(itens, (item) => item.data);
+    const mistosPorData = Map.groupBy(mistos, (misto) => misto.data);
     return new Map(
-      [...porData].map(([data, doDia]) => [
+      [...new Set([...porData.keys(), ...mistosPorData.keys()])].map((data) => [
         data,
-        calcularAcerto(doDia.map(paraItemDoAcerto), somas),
+        calcularAcerto(
+          (porData.get(data) ?? []).map(paraItemDoAcerto),
+          somas,
+          mistosPorData.get(data),
+        ),
       ]),
     );
   }

@@ -75,6 +75,10 @@
   font-weight: 600;
 }
 
+.misto {
+  color: var(--cor-atencao);
+}
+
 .valores {
   display: flex;
   flex-shrink: 0;

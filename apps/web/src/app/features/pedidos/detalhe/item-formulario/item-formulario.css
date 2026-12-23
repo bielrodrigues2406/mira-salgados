@@ -62,6 +62,30 @@
   gap: 12px;
 }
 
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.atalho {
+  min-height: var(--alvo-toque);
+  padding: 0 14px;
+  border: 1px solid var(--cor-borda-interativa);
+  border-radius: var(--raio-pilula);
+  background: var(--cor-cartao);
+  color: var(--cor-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.atalho[aria-pressed='true'] {
+  border-color: var(--cor-acao);
+  background: var(--cor-acao);
+  color: var(--sobre-comando);
+}
+
 .previa strong {
   font-weight: 700;
 }

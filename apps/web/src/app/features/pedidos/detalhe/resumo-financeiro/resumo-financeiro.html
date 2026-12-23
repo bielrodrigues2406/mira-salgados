@@ -17,9 +17,15 @@
       </div>
     }
     <div class="linha total">
-      <dt>Total</dt>
+      <dt>{{ aDefinir() > 0 ? 'Total até agora' : 'Total' }}</dt>
       <dd class="numerico">{{ resumo().totalCentavos | moeda }}</dd>
     </div>
+    @if (aDefinir() > 0) {
+      <div class="linha sem-preco">
+        <dt>Ainda sem preço</dt>
+        <dd class="numerico">{{ contagem(aDefinir(), 'misto', 'mistos') }}</dd>
+      </div>
+    }
     <div class="linha">
       <dt>Pago</dt>
       <dd class="numerico">{{ resumo().totalPagoCentavos | moeda }}</dd>
@@ -32,6 +38,16 @@
     }
   </dl>
 
+  @if (pagoAMais() > 0) {
+    <div class="alerta alerta-atencao" role="status">
+      <ms-icone nome="atencao" [tamanho]="20" />
+      <span>
+        O cliente pagou {{ pagoAMais() | moeda }} a mais que o total. Para concluir, estorne o
+        pagamento e registre o valor certo.
+      </span>
+    </div>
+  }
+
   @if (descontoAcimaDosItens()) {
     <div class="alerta alerta-atencao" role="status">
       <ms-icone nome="atencao" [tamanho]="20" />
@@ -42,7 +58,7 @@
     </div>
   }
 
-  @if (pedido().status !== 'CANCELADO') {
+  @if (pedido().status !== 'CANCELADO' && aDefinir() === 0) {
     <div class="progresso">
       <div
         class="barra"
@@ -57,7 +73,9 @@
 
   @if (resumo().saldoDevedorCentavos > 0 && pedido().status !== 'CANCELADO') {
     <div class="saldo">
-      <span class="com-icone"><ms-icone nome="alerta" />Saldo devedor</span>
+      <span class="com-icone"
+        ><ms-icone nome="alerta" />{{ aDefinir() > 0 ? 'Falta até agora' : 'Saldo devedor' }}</span
+      >
       <span class="numerico saldo-valor">{{ resumo().saldoDevedorCentavos | moeda }}</span>
     </div>
   }

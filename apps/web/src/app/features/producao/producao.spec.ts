@@ -23,6 +23,7 @@ function producao(data: string): ProducaoDoDia {
     quantidadePedidos: 2,
     quantidadeProdutores: 2,
     unidades: 1250,
+    mistoADefinir: { unidades: 0, pedidos: [] },
     porPreparo: [
       { preparo: 'FRITO', unidades: 1200 },
       { preparo: 'ASSADO', unidades: 50 },
@@ -46,6 +47,7 @@ function producao(data: string): ProducaoDoDia {
             enderecoEntrega: 'Rua das Flores, 10',
             cliente: { id: 'c1', nome: 'Ana Paula Ribeiro' },
             unidades: 1050,
+            mistoADefinir: 0,
             itens: [
               {
                 id: 'i1',
@@ -84,6 +86,7 @@ function producao(data: string): ProducaoDoDia {
             enderecoEntrega: null,
             cliente: { id: 'c2', nome: 'Escola Pequeno Príncipe' },
             unidades: 200,
+            mistoADefinir: 0,
             itens: [
               {
                 id: 'i3',
@@ -261,18 +264,67 @@ describe('Producao', () => {
     expect(link('Ver pedidos').getAttribute('href')).toBe('/pedidos');
   });
 
+  it('pedido só com misto aparece no horário dele e no consolidado, com o que falta', async () => {
+    const dia = producao(hoje());
+    const comMisto: ProducaoDoDia = {
+      ...dia,
+      quantidadePedidos: 3,
+      unidades: 1550,
+      mistoADefinir: { unidades: 300, pedidos: [{ id: 'p1050', numero: 1050, unidades: 300 }] },
+      faixas: [
+        {
+          horario: '09:00',
+          unidades: 300,
+          pedidos: [
+            {
+              id: 'p1050',
+              numero: 1050,
+              status: 'CONFIRMADO',
+              tipoEntrega: 'RETIRADA',
+              observacao: null,
+              enderecoEntrega: null,
+              cliente: { id: 'c3', nome: 'Carla Menezes' },
+              unidades: 300,
+              mistoADefinir: 300,
+              itens: [],
+            },
+          ],
+        },
+        ...dia.faixas,
+      ],
+    };
+    await abrir('/producao', hoje(), comMisto);
+
+    expect(texto()).toContain('1.550 salgados · 2 produtores · 300 mistos sem sabor');
+    expect(textos('.quantidade')[0]).toBe('300');
+    expect(link('Escolher sabores').getAttribute('href')).toBe('/pedidos/p1050');
+
+    link('Consolidado').click();
+    await harness.fixture.whenStable();
+    expect(texto()).toContain('Sem sabor definido');
+    expect(link('Escolher sabores do pedido #1050').getAttribute('href')).toBe('/pedidos/p1050');
+  });
+
   describe('modo semana', () => {
     function semana(de: string): ProducaoPorDia {
       const dias = Array.from({ length: 7 }, (_, indice) => ({
         data: somarDias(de, indice),
         quantidadePedidos: 0,
         unidades: 0,
+        mistoADefinir: {
+          unidades: 0,
+          pedidos: [],
+        },
         produtores: [] as ProducaoPorDia['dias'][number]['produtores'],
       }));
       dias[1] = {
         data: somarDias(de, 1),
         quantidadePedidos: 2,
         unidades: 550,
+        mistoADefinir: {
+          unidades: 0,
+          pedidos: [],
+        },
         produtores: [
           {
             produtor: MIRA,
@@ -293,6 +345,10 @@ describe('Producao', () => {
         data: somarDias(de, 3),
         quantidadePedidos: 1,
         unidades: 100,
+        mistoADefinir: {
+          unidades: 0,
+          pedidos: [],
+        },
         produtores: [
           {
             produtor: CELIA,

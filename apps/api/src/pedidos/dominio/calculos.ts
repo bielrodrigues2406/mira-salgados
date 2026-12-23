@@ -48,6 +48,8 @@ export interface TotaisDoPedido {
   desconto: Centavos;
   totalPago: Centavos;
   totalFiado: Centavos;
+  /** Salgados do misto sem sabor, e portanto sem preço. */
+  mistoADefinir?: number;
 }
 
 /**
@@ -55,10 +57,10 @@ export interface TotaisDoPedido {
  * no banco). Diferença em relação à especificação: não há taxa de entrega, que
  * a família decidiu não controlar no sistema (decisão D3 revista).
  */
-export function resumoDeTotais(totais: TotaisDoPedido): ResumoFinanceiro {
-  // Só no rascunho o desconto pode passar dos itens (ele é digitado antes
-  // deles; a confirmação barra). O total não fica negativo nem o pedido
-  // aparece como pago enquanto isso.
+export function resumoDeTotais({ mistoADefinir = 0, ...totais }: TotaisDoPedido): ResumoFinanceiro {
+  // O desconto só passa dos itens no rascunho (ele é digitado antes deles; a
+  // confirmação barra) e no pedido com misto, até os sabores terem preço. O
+  // total não fica negativo nem o pedido aparece como pago enquanto isso.
   const descontoExcedente = totais.desconto > totais.subtotal;
   const total = descontoExcedente ? ZERO_CENTAVOS : subtrair(totais.subtotal, totais.desconto);
   const saldo = subtrair(total, totais.totalPago);
@@ -68,10 +70,15 @@ export function resumoDeTotais(totais: TotaisDoPedido): ResumoFinanceiro {
     saldoDevedor: saldo > 0 ? saldo : ZERO_CENTAVOS,
     // Sem itens ainda não há o que cobrar: o total zero do desconto integral é
     // PAGO, o do pedido vazio continua PENDENTE.
+    // Com misto sem sabor o total ainda vai subir: nunca está quitado.
     statusPagamento:
-      totais.subtotal === 0 || descontoExcedente
-        ? 'PENDENTE'
-        : statusDoPagamento(total, totais.totalPago),
+      mistoADefinir > 0
+        ? totais.totalPago === 0
+          ? 'PENDENTE'
+          : 'PARCIAL'
+        : totais.subtotal === 0 || descontoExcedente
+          ? 'PENDENTE'
+          : statusDoPagamento(total, totais.totalPago),
   };
 }
 
@@ -79,6 +86,7 @@ export function resumoFinanceiro(
   itens: readonly ItemParaCalculo[],
   desconto: Centavos,
   pagamentos: readonly PagamentoParaCalculo[],
+  mistoADefinir = 0,
 ): ResumoFinanceiro {
   const liquidos = pagamentos.filter((pagamento) => FORMAS_LIQUIDAS.includes(pagamento.forma));
   const fiados = pagamentos.filter((pagamento) => pagamento.forma === 'FIADO');
@@ -87,5 +95,6 @@ export function resumoFinanceiro(
     desconto,
     totalPago: somar(...liquidos.map((pagamento) => pagamento.valor)),
     totalFiado: somar(...fiados.map((pagamento) => pagamento.valor)),
+    mistoADefinir,
   });
 }

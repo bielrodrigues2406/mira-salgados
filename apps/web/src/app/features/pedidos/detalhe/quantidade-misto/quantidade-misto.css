@@ -1,0 +1,70 @@
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-controle);
+  background: var(--cor-fundo);
+}
+
+.acoes {
+  display: flex;
+  gap: 10px;
+}
+
+.salvar {
+  flex-grow: 1;
+}
+
+.incluir {
+  width: 100%;
+}
+
+.situacao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.numeros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.alterar {
+  margin-right: -10px;
+  color: var(--cor-acao);
+}
+
+.barra {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--raio-pilula);
+  background: var(--tint-neutro);
+}
+
+.barra-preenchida {
+  height: 100%;
+  border-radius: var(--raio-pilula);
+  background: var(--cor-positivo);
+}
+
+.falta,
+.completo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.falta {
+  color: var(--cor-atencao);
+}
+
+.completo {
+  color: var(--cor-positivo);
+}

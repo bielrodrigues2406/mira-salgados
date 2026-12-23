@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { PedidoComMistoADefinir } from '../misto/mistos-a-definir.service.js';
 import { type ItemDoIntervalo, montarProducaoPorDia } from './producao-por-dia.js';
 
 const CELIA = { id: 'p1', nome: 'Célia' };
@@ -19,6 +20,20 @@ function item(parcial: Partial<ItemDoIntervalo>): ItemDoIntervalo {
     ...parcial,
   };
 }
+
+const misto = (parcial: Partial<PedidoComMistoADefinir>): PedidoComMistoADefinir => ({
+  data: '2026-09-29',
+  id: 'misto',
+  numero: 1050,
+  status: 'CONFIRMADO',
+  horario: '09:00',
+  tipoEntrega: 'RETIRADA',
+  observacao: null,
+  enderecoEntrega: null,
+  cliente: { id: 'ana', nome: 'Ana' },
+  aDefinir: 300,
+  ...parcial,
+});
 
 describe('montarProducaoPorDia', () => {
   it('lista todos os dias do intervalo, inclusive os vazios', () => {
@@ -60,5 +75,27 @@ describe('montarProducaoPorDia', () => {
         ],
       },
     ]);
+  });
+
+  it('conta o misto sem sabor no dia, fora da carga dos produtores', () => {
+    const [dia] = montarProducaoPorDia(
+      '2026-09-29',
+      '2026-09-29',
+      [item({ pedidoId: 'a' })],
+      [misto({ id: 'a', numero: 7, aDefinir: 50 }), misto({ id: 'b', numero: 8, aDefinir: 200 })],
+    ).dias;
+
+    expect(dia).toMatchObject({
+      quantidadePedidos: 2,
+      unidades: 350,
+      mistoADefinir: {
+        unidades: 250,
+        pedidos: [
+          { id: 'a', numero: 7, unidades: 50 },
+          { id: 'b', numero: 8, unidades: 200 },
+        ],
+      },
+      produtores: [{ produtor: CELIA, unidades: 100 }],
+    });
   });
 });

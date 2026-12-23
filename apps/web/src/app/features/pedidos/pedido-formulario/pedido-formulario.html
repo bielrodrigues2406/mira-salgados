@@ -104,6 +104,28 @@
     </div>
   </div>
 
+  @if (comMisto()) {
+    <div class="campo">
+      <label class="texto-rotulo" [for]="id + '-misto'">Salgados mistos</label>
+      <input
+        class="campo-entrada numerico"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="300"
+        [id]="id + '-misto'"
+        [formField]="formulario.unidadesMisto"
+        [attr.aria-invalid]="
+          formulario.unidadesMisto().touched() && formulario.unidadesMisto().invalid()
+        "
+        [attr.aria-describedby]="id + '-misto-ajuda ' + id + '-misto-erro'"
+      />
+      <span class="campo-ajuda" [id]="id + '-misto-ajuda'">
+        Opcional. Só a quantidade; os sabores são escolhidos depois.
+      </span>
+      <ms-erros-do-campo [id]="id + '-misto-erro'" [estado]="formulario.unidadesMisto()" />
+    </div>
+  }
+
   <div class="campo">
     <label class="texto-rotulo" [for]="id + '-desconto'">Desconto</label>
     <div class="campo-controle">

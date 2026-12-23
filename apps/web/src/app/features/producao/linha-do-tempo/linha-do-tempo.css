@@ -164,6 +164,12 @@
   font-weight: 600;
 }
 
+.escolher {
+  align-self: flex-start;
+  color: var(--cor-acao);
+  font-weight: 600;
+}
+
 .item-quantidade {
   display: flex;
   flex-shrink: 0;

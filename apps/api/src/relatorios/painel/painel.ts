@@ -2,6 +2,7 @@ import { type Centavos, somar, ZERO_CENTAVOS } from '../../common/utils/dinheiro
 import type { TipoEntrega } from '../../pedidos/dominio/enums.js';
 import type { AcertoDiario } from '../acerto/acerto-diario.js';
 import type { ResumoDosFiados } from '../fiados/fiados.service.js';
+import type { MistoADefinir } from '../misto/misto-a-definir.js';
 import type { ProducaoDoDia } from '../producao/producao-do-dia.js';
 import type { ProducaoPorDia, SalgadoDoProdutor } from '../producao/producao-por-dia.js';
 
@@ -57,6 +58,8 @@ export interface Painel {
     fiados: ResumoDosFiados;
     /** Rascunhos com entrega nos próximos dias: ainda não entram na produção. */
     rascunhos: number;
+    /** Mistos sem sabor com entrega nos próximos dias. */
+    mistoADefinir: MistoADefinir;
   };
 }
 
@@ -120,6 +123,10 @@ export function montarPainel(dados: DadosDoPainel): Painel {
       semana: { ...dados.semana, ...movimentoNoIntervalo(dados.acertos, dados.semana) },
       fiados: dados.fiados,
       rascunhos: dados.rascunhos,
+      mistoADefinir: {
+        unidades: dados.proximos.dias.reduce((soma, dia) => soma + dia.mistoADefinir.unidades, 0),
+        pedidos: dados.proximos.dias.flatMap((dia) => dia.mistoADefinir.pedidos),
+      },
     },
   };
 }

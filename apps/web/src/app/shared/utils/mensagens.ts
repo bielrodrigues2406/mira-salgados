@@ -1,4 +1,4 @@
-import type { PedidoDetalhe } from '../../core/models/pedido';
+import type { ItemPedido, PedidoDetalhe } from '../../core/models/pedido';
 import type { ProducaoDoDia, ProducaoPorDia } from '../../core/models/producao';
 import type { Preparo } from '../../core/models/produto';
 import type {
@@ -9,7 +9,7 @@ import type {
 } from '../../core/models/relatorios';
 import { dataCurta, dataPorExtenso } from './datas';
 import { formatarMoeda } from './dinheiro';
-import { contagem, numero } from './textos';
+import { contagem, listaDePedidos, mistosSemSabor, numero } from './textos';
 import { negrito } from './whatsapp';
 
 // Textos prontos para colar ou abrir no WhatsApp. Curtos, em linhas, com
@@ -45,6 +45,11 @@ export function mensagemDaProducaoDoDia(data: string, producao: ProducaoDoDia): 
     .map((carga) =>
       [`${negrito(carga.nome)}: ${numero(carga.unidades)}`, ...carga.linhas].join('\n'),
     );
+  const { mistoADefinir } = producao;
+  if (mistoADefinir.unidades > 0) {
+    const numeros = mistoADefinir.pedidos.map((pedido) => pedido.numero);
+    blocos.push(`${mistosSemSabor(mistoADefinir.unidades)} (${listaDePedidos(numeros)})`);
+  }
   return [
     negrito(`Produção de ${dataPorExtenso(data).toLowerCase()}`),
     `${contagem(producao.unidades, 'salgado', 'salgados')} em ${contagem(producao.quantidadePedidos, 'encomenda', 'encomendas')}`,
@@ -62,12 +67,15 @@ export function mensagemDaSemana(
     const cargas = dia.produtores.filter(
       (carga) => !produtorId || carga.produtor.id === produtorId,
     );
-    const unidades = cargas.reduce((soma, carga) => soma + carga.unidades, 0);
+    // Misto sem sabor ainda não é de ninguém: fora da mensagem de um produtor só.
+    const mistos = produtorId ? 0 : dia.mistoADefinir.unidades;
+    const unidades = cargas.reduce((soma, carga) => soma + carga.unidades, mistos);
     if (unidades === 0) return [];
     const linhas = cargas.flatMap((carga) => [
       ...(produtorId ? [] : [`${carga.produtor.nome}: ${numero(carga.unidades)}`]),
       ...carga.salgados.map((item) => salgado(item.produto.nome, item.preparo, item.unidades)),
     ]);
+    if (mistos > 0) linhas.push(`• ${mistosSemSabor(mistos)}`);
     return [[`${negrito(dataCurta(dia.data))}: ${numero(unidades)}`, ...linhas].join('\n')];
   });
   const nome = produtorId
@@ -86,6 +94,9 @@ export function mensagemDaSemana(
 }
 
 function totaisDaSemana(producao: ProducaoPorDia, produtorId: string | null): string[] {
+  const mistos = produtorId
+    ? 0
+    : producao.dias.reduce((soma, dia) => soma + dia.mistoADefinir.unidades, 0);
   const totais = new Map<string, { nome: string; preparo: Preparo; unidades: number }>();
   for (const dia of producao.dias) {
     for (const carga of dia.produtores) {
@@ -102,9 +113,12 @@ function totaisDaSemana(producao: ProducaoPorDia, produtorId: string | null): st
       }
     }
   }
-  return [...totais.values()]
-    .sort((a, b) => b.unidades - a.unidades)
-    .map((total) => salgado(total.nome, total.preparo, total.unidades));
+  return [
+    ...[...totais.values()]
+      .sort((a, b) => b.unidades - a.unidades)
+      .map((total) => salgado(total.nome, total.preparo, total.unidades)),
+    ...(mistos > 0 ? [`• ${mistosSemSabor(mistos)}`] : []),
+  ];
 }
 
 /** O que entrou no dia e o que cada produtor fez (a receber pelo dia). */
@@ -127,13 +141,20 @@ export function mensagemDoAcerto(acerto: AcertoDiario): string {
       `${parte.produtor.nome}: ${formatarMoeda(parte.valorProduzidoCentavos)} (${contagem(parte.unidades, 'salgado', 'salgados')})`,
     );
   }
+  linhas.push(...foraDaConta(acerto.mistoADefinir.unidades));
   return linhas.join('\n');
+}
+
+/** Misto sem sabor não tem preço: a mensagem diz que falta, sem estimar. */
+function foraDaConta(mistos: number): string[] {
+  return mistos > 0 ? ['', `Fora da conta: ${mistosSemSabor(mistos)}`] : [];
 }
 
 /** Quanto cada produtor tem a receber no período, fiado incluído. */
 export function mensagemDoAReceber(
   { de, ate }: Periodo,
   producoes: readonly ProducaoDoProdutor[],
+  mistosADefinir = 0,
 ): string {
   const linhas = [negrito(`A receber de ${dataCurta(de)} a ${dataCurta(ate)}`), ''];
   for (const producao of producoes) {
@@ -141,6 +162,7 @@ export function mensagemDoAReceber(
       `${producao.produtor.nome}: ${negrito(formatarMoeda(producao.aReceberCentavos))} (${contagem(producao.unidades, 'salgado', 'salgados')})`,
     );
   }
+  linhas.push(...foraDaConta(mistosADefinir));
   return linhas.join('\n');
 }
 
@@ -162,26 +184,59 @@ export function mensagemDeCobranca(fiado: ClienteComFiado): string {
   ].join('\n');
 }
 
+/** "300 mistos" e, embaixo, os sabores já escolhidos e o que falta escolher. */
+function linhasDoMisto({ misto, itens }: PedidoDetalhe): string[] {
+  if (!misto) return [];
+  const sabores = itens.filter((item) => item.doMisto);
+  return [
+    `• ${contagem(misto.unidades, 'salgado misto', 'salgados mistos')}`,
+    ...sabores.map(
+      (item) => `   ${numero(unidadesDoItem(item))} ${item.produto.nome}${PREPARO[item.preparo]}`,
+    ),
+    ...(misto.aDefinir > 0 ? [`   ${numero(misto.aDefinir)} a escolher`] : []),
+  ];
+}
+
+function unidadesDoItem(item: ItemPedido): number {
+  return item.unidadeVenda === 'CENTO' ? Math.round(item.quantidade * 100) : item.quantidade;
+}
+
 /** Confirmação para o cliente: itens, quando e quanto. */
 export function mensagemDeConfirmacao(pedido: PedidoDetalhe): string {
   const quando = pedido.horarioEntrega
     ? `${dataCurta(pedido.dataEntrega)} às ${pedido.horarioEntrega}`
     : dataCurta(pedido.dataEntrega);
-  const itens = pedido.itens.map((item) => {
-    const unidades =
-      item.unidadeVenda === 'CENTO' ? Math.round(item.quantidade * 100) : item.quantidade;
-    return `• ${contagem(unidades, 'unidade', 'unidades')} de ${item.produto.nome}${PREPARO[item.preparo]}`;
-  });
+  const itens = pedido.itens
+    .filter((item) => !item.doMisto)
+    .map(
+      (item) =>
+        `• ${contagem(unidadesDoItem(item), 'unidade', 'unidades')} de ${item.produto.nome}${PREPARO[item.preparo]}`,
+    );
+  const aDefinir = pedido.misto?.aDefinir ?? 0;
   const { resumo } = pedido;
   const linhas = [
     `Olá, ${pedido.cliente.nome.trim()}! Seu pedido ${negrito(`#${String(pedido.numero)}`)} na Mira Salgados está anotado:`,
     '',
     ...itens,
+    ...linhasDoMisto(pedido),
     '',
     `${pedido.tipoEntrega === 'ENTREGA' ? 'Entrega' : 'Retirada'}: ${negrito(quando)}`,
   ];
   if (pedido.tipoEntrega === 'ENTREGA' && pedido.enderecoEntrega) {
     linhas.push(`Endereço: ${pedido.enderecoEntrega}`);
+  }
+  if (aDefinir > 0) {
+    // Sem preço para o que falta escolher: nada de total fechado nem de "pago".
+    if (resumo.totalCentavos > 0)
+      linhas.push(`Total até agora: ${negrito(formatarMoeda(resumo.totalCentavos))}`);
+    if (resumo.totalPagoCentavos > 0)
+      linhas.push(`Já pago: ${formatarMoeda(resumo.totalPagoCentavos)}`);
+    linhas.push(
+      `Falta escolher os sabores de ${contagem(aDefinir, 'salgado', 'salgados')}; o valor depende deles.`,
+      '',
+      'Qualquer mudança, é só avisar por aqui.',
+    );
+    return linhas.join('\n');
   }
   linhas.push(`Total: ${negrito(formatarMoeda(resumo.totalCentavos))}`);
   if (resumo.totalPagoCentavos > 0 && resumo.saldoDevedorCentavos > 0) {

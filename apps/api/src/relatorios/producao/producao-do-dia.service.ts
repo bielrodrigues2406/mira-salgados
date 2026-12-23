@@ -8,6 +8,7 @@ import {
 } from '../../pedidos/dominio/enums.js';
 import { ItemPedido } from '../../pedidos/itens/item-pedido.entity.js';
 import type { Preparo, UnidadeVenda } from '../../produtos/preco-produto.entity.js';
+import { MistosADefinirService } from '../misto/mistos-a-definir.service.js';
 import {
   type LinhaDeProducao,
   montarProducaoDoDia,
@@ -42,7 +43,10 @@ interface LinhaCrua {
 
 @Injectable()
 export class ProducaoDoDiaService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly mistos: MistosADefinirService,
+  ) {}
 
   /**
    * Itens dos pedidos confirmados e concluídos com entrega na data. Rascunho
@@ -50,7 +54,7 @@ export class ProducaoDoDiaService {
    * itens, não milhares: a montagem dos dois modos é feita em memória.
    */
   async doDia(data: string): Promise<ProducaoDoDia> {
-    const linhas = await this.dataSource
+    const consulta = this.dataSource
       .createQueryBuilder(ItemPedido, 'item')
       .innerJoin('item.pedido', 'pedido')
       .innerJoin('pedido.cliente', 'cliente')
@@ -83,8 +87,9 @@ export class ProducaoDoDiaService {
       .addOrderBy('produto.nome', 'ASC')
       .addOrderBy('item.criadoEm', 'ASC')
       .getRawMany<LinhaCrua>();
+    const [linhas, mistos] = await Promise.all([consulta, this.mistos.noIntervalo(data, data)]);
 
-    return montarProducaoDoDia(linhas.map(paraLinhaDeProducao));
+    return montarProducaoDoDia(linhas.map(paraLinhaDeProducao), mistos);
   }
 
   /** Carga de cada produtor por dia, no intervalo; com produtor, só a dele. */
@@ -107,8 +112,12 @@ export class ProducaoDoDiaService {
       .andWhere('pedido.status IN (:...status)', { status: STATUS_EM_VIGOR });
     if (produtorId) consulta.andWhere('item.produtorId = :produtorId', { produtorId });
 
-    const itens = await consulta.getRawMany<ItemCru>();
-    return montarProducaoPorDia(de, ate, itens.map(paraItemDoIntervalo));
+    // Misto sem sabor ainda não é de ninguém: só entra na visão de todos.
+    const [itens, mistos] = await Promise.all([
+      consulta.getRawMany<ItemCru>(),
+      produtorId ? [] : this.mistos.noIntervalo(de, ate),
+    ]);
+    return montarProducaoPorDia(de, ate, itens.map(paraItemDoIntervalo), mistos);
   }
 }
 

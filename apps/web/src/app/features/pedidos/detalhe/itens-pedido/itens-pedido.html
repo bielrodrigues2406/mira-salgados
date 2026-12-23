@@ -1,8 +1,12 @@
-<section class="cartao itens" aria-labelledby="titulo-itens">
+<section class="cartao itens" [attr.aria-labelledby]="id + '-titulo'">
   <div class="cabecalho">
-    <h2 id="titulo-itens" class="texto-titulo">Itens</h2>
-    <span class="contador numerico">{{ pedido().itens.length }}</span>
+    <h2 [id]="id + '-titulo'" class="texto-titulo">{{ doMisto() ? 'Misto' : 'Itens' }}</h2>
+    <span class="contador numerico">{{ itens().length }}</span>
   </div>
+
+  @if (doMisto()) {
+    <ms-quantidade-misto [pedido]="pedido()" (alterado)="alterado.emit($event)" />
+  }
 
   @if (erro(); as mensagem) {
     <div class="alerta alerta-negativo" role="alert">
@@ -11,14 +15,20 @@
     </div>
   }
 
-  @if (pedido().itens.length === 0 && !adicionando()) {
+  @if (itens().length === 0 && !adicionando()) {
     <p class="vazio">
-      Nenhum item ainda. Adicione os salgados da encomenda para poder confirmá-la.
+      @if (doMisto()) {
+        Nenhum sabor escolhido ainda. Cada salgado entra pelo próprio preço.
+      } @else if (pedido().misto) {
+        Nenhum salgado fora do misto.
+      } @else {
+        Nenhum item ainda. Adicione os salgados da encomenda para poder confirmá-la.
+      }
     </p>
   }
 
   <ul class="lista">
-    @for (item of pedido().itens; track item.id) {
+    @for (item of itens(); track item.id) {
       <li class="item">
         @if (emEdicao()?.id === item.id) {
           <form
@@ -29,27 +39,27 @@
             <span class="item-nome">{{ item.produto.nome }}</span>
             <div class="duas-colunas">
               <div class="campo">
-                <label class="texto-rotulo" for="edicao-item-quantidade"
+                <label class="texto-rotulo" [for]="id + '-quantidade'"
                   >Quantidade de salgados</label
                 >
                 <input
-                  id="edicao-item-quantidade"
+                  [id]="id + '-quantidade'"
                   class="campo-entrada numerico"
                   type="number"
                   inputmode="numeric"
                   step="1"
                   [formField]="formularioEdicao.quantidade"
-                  aria-describedby="edicao-item-quantidade-erro"
+                  [attr.aria-describedby]="id + '-quantidade-erro'"
                 />
                 <ms-erros-do-campo
-                  id="edicao-item-quantidade-erro"
+                  [id]="id + '-quantidade-erro'"
                   [estado]="formularioEdicao.quantidade()"
                 />
               </div>
               <div class="campo">
-                <label class="texto-rotulo" for="edicao-item-produtor">Produtor</label>
+                <label class="texto-rotulo" [for]="id + '-produtor'">Produtor</label>
                 <select
-                  id="edicao-item-produtor"
+                  [id]="id + '-produtor'"
                   class="campo-entrada campo-selecao"
                   [formField]="formularioEdicao.produtorId"
                 >
@@ -60,9 +70,9 @@
               </div>
             </div>
             <div class="campo">
-              <label class="texto-rotulo" for="edicao-item-observacao">Observação de preparo</label>
+              <label class="texto-rotulo" [for]="id + '-observacao'">Observação de preparo</label>
               <input
-                id="edicao-item-observacao"
+                [id]="id + '-observacao'"
                 class="campo-entrada"
                 autocomplete="off"
                 [formField]="formularioEdicao.observacao"
@@ -149,19 +159,23 @@
     }
   </ul>
 
-  @if (editavel()) {
+  @if (podeAdicionar()) {
     @if (adicionando()) {
       <ms-item-formulario
         [produtos]="produtos()"
         [produtores]="produtores()"
+        [faltamNoMisto]="faltamNoMisto()"
         [salvar]="adicionar"
         (cancelar)="adicionando.set(false)"
       />
     } @else {
       <button type="button" class="botao botao-secundario adicionar" (click)="abrirNovo()">
         <ms-icone nome="mais" />
-        <span>Adicionar item</span>
+        <span>{{ doMisto() ? 'Adicionar salgado' : 'Adicionar item' }}</span>
       </button>
     }
+  }
+  @if (!doMisto() && pedido().misto === null && !adicionando()) {
+    <ms-quantidade-misto [pedido]="pedido()" (alterado)="alterado.emit($event)" />
   }
 </section>

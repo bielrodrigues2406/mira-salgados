@@ -6,6 +6,7 @@ import { ChipStatus } from '../../../shared/components/chip-status/chip-status';
 import { Icone } from '../../../shared/components/icone/icone';
 import { MoedaPipe } from '../../../shared/pipes/moeda.pipe';
 import { quandoEntregar } from '../../../shared/utils/datas';
+import { mistosSemSabor } from '../../../shared/utils/textos';
 
 /** Cartão da lista: número, cliente e estado em cima; entrega e valores embaixo. */
 @Component({
@@ -19,6 +20,7 @@ export class CartaoPedido {
   /** Dia de hoje (AAAA-MM-DD), para destacar e escrever o horário. */
   readonly hoje = input.required<string>();
 
+  protected readonly mistosSemSabor = mistosSemSabor;
   protected readonly ehHoje = computed(() => this.pedido().dataEntrega === this.hoje());
   protected readonly quando = computed(() =>
     quandoEntregar(this.pedido().dataEntrega, this.pedido().horarioEntrega, this.hoje()),

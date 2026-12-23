@@ -22,6 +22,7 @@ function linha(produto: string, produtor: typeof MIRA, unidades: number): LinhaC
 }
 
 const PRODUCAO = {
+  mistoADefinir: { unidades: 0, pedidos: [] },
   porProdutor: [
     { produtor: MIRA, unidades: 1500 },
     { produtor: CELIA, unidades: 1 },
@@ -69,7 +70,13 @@ describe('ProducaoDeHoje', () => {
     if (resposta.status) {
       requisicao.flush(null, { status: resposta.status, statusText: 'Erro' });
     } else {
-      requisicao.flush({ data: resposta.dados ?? { porProdutor: [], consolidado: [] } });
+      requisicao.flush({
+        data: resposta.dados ?? {
+          mistoADefinir: { unidades: 0, pedidos: [] },
+          porProdutor: [],
+          consolidado: [],
+        },
+      });
     }
     await fixture.whenStable();
   }

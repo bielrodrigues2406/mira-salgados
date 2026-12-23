@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { Periodo } from '../../../core/models/relatorios';
 import { RelatoriosService } from '../../../core/services/relatorios.service';
 import { Compartilhar } from '../../../shared/components/compartilhar/compartilhar';
+import { AvisoMisto } from '../../../shared/components/aviso-misto/aviso-misto';
 import { EstadoErro } from '../../../shared/components/estado-erro/estado-erro';
 import { EstadoVazio } from '../../../shared/components/estado-vazio/estado-vazio';
 import { ListaEsqueleto } from '../../../shared/components/lista-esqueleto/lista-esqueleto';
@@ -19,6 +20,7 @@ import { SeletorPeriodo } from '../seletor-periodo/seletor-periodo';
 @Component({
   selector: 'ms-faturamento',
   imports: [
+    AvisoMisto,
     Compartilhar,
     EstadoErro,
     EstadoVazio,

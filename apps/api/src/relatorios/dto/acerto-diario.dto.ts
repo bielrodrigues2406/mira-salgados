@@ -1,5 +1,6 @@
 import type { Preparo } from '../../produtos/preco-produto.entity.js';
 import type { AcertoDiario } from '../acerto/acerto-diario.js';
+import { MistoADefinirDto } from './misto-a-definir.dto.js';
 
 interface ReferenciaDto {
   id: string;
@@ -34,6 +35,7 @@ export class AcertoDiarioDto {
   semPagamento: { valorCentavos: number; pedidos: number[] };
   totalProduzidoCentavos: number;
   produtores: ParteDoProdutorDto[];
+  mistoADefinir: MistoADefinirDto;
 
   static de(data: string, acerto: AcertoDiario): AcertoDiarioDto {
     return Object.assign(new AcertoDiarioDto(), {
@@ -52,6 +54,7 @@ export class AcertoDiarioDto {
         pedidos: [...acerto.semPagamento.pedidos],
       },
       totalProduzidoCentavos: acerto.totalProduzido,
+      mistoADefinir: MistoADefinirDto.de(acerto.mistoADefinir),
       produtores: acerto.produtores.map((parte) =>
         Object.assign(new ParteDoProdutorDto(), {
           produtor: { id: parte.produtor.id, nome: parte.produtor.nome },

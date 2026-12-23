@@ -1,6 +1,8 @@
 import { diasDoIntervalo } from '../../common/utils/datas.js';
+import { unidadesDe } from '../../pedidos/dominio/misto.js';
 import { PREPAROS, type Preparo, type UnidadeVenda } from '../../produtos/preco-produto.entity.js';
-import { unidadesDe } from './producao-do-dia.js';
+import { type MistoADefinir, resumirADefinir } from '../misto/misto-a-definir.js';
+import type { PedidoComMistoADefinir } from '../misto/mistos-a-definir.service.js';
 
 interface Referencia {
   id: string;
@@ -34,7 +36,9 @@ export interface ProdutorNoDia {
 export interface DiaDeProducao {
   data: string;
   quantidadePedidos: number;
+  /** Inclui os mistos ainda sem sabor, que não são de nenhum produtor. */
   unidades: number;
+  mistoADefinir: MistoADefinir;
   /** Da maior carga para a menor. */
   produtores: ProdutorNoDia[];
 }
@@ -55,13 +59,21 @@ export function montarProducaoPorDia(
   de: string,
   ate: string,
   itens: readonly ItemDoIntervalo[],
+  mistos: readonly PedidoComMistoADefinir[] = [],
 ): ProducaoPorDia {
   const porData = Map.groupBy(itens, (item) => item.data);
-  const dias = diasDoIntervalo(de, ate).map((data) => montarDia(data, porData.get(data) ?? []));
+  const mistosPorData = Map.groupBy(mistos, (misto) => misto.data);
+  const dias = diasDoIntervalo(de, ate).map((data) =>
+    montarDia(data, porData.get(data) ?? [], mistosPorData.get(data) ?? []),
+  );
   return { unidades: dias.reduce((soma, dia) => soma + dia.unidades, 0), dias };
 }
 
-function montarDia(data: string, itens: readonly ItemDoIntervalo[]): DiaDeProducao {
+function montarDia(
+  data: string,
+  itens: readonly ItemDoIntervalo[],
+  mistos: readonly PedidoComMistoADefinir[],
+): DiaDeProducao {
   const produtores = new Map<
     string,
     { produtor: Referencia; salgados: Map<string, SalgadoDoProdutor> }
@@ -101,10 +113,15 @@ function montarDia(data: string, itens: readonly ItemDoIntervalo[]): DiaDeProduc
         b.unidades - a.unidades || ordemAlfabetica.compare(a.produtor.nome, b.produtor.nome),
     );
 
+  const mistoADefinir = resumirADefinir(mistos);
   return {
     data,
-    quantidadePedidos: new Set(itens.map((item) => item.pedidoId)).size,
-    unidades: cargas.reduce((soma, carga) => soma + carga.unidades, 0),
+    quantidadePedidos: new Set([
+      ...itens.map((item) => item.pedidoId),
+      ...mistos.map((misto) => misto.id),
+    ]).size,
+    unidades: cargas.reduce((soma, carga) => soma + carga.unidades, mistoADefinir.unidades),
+    mistoADefinir,
     produtores: cargas,
   };
 }

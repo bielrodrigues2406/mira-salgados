@@ -19,6 +19,10 @@
   </select>
 </div>
 
+@if (resultado(); as resultado) {
+  <ms-aviso-misto [unidades]="resultado.resumo.mistoADefinir" />
+}
+
 @switch (estado()) {
   @case ('carregando') {
     <ms-lista-esqueleto

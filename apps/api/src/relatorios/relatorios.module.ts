@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { AcertoDiarioService } from './acerto/acerto-diario.service.js';
 import { FiadosService } from './fiados/fiados.service.js';
+import { MistosADefinirService } from './misto/mistos-a-definir.service.js';
 import { PainelController } from './painel/painel.controller.js';
 import { PainelService } from './painel/painel.service.js';
 import { RelatoriosDePeriodoService } from './periodo/relatorios-de-periodo.service.js';
@@ -15,6 +16,7 @@ import { RelatoriosController } from './relatorios.controller.js';
   providers: [
     AcertoDiarioService,
     FiadosService,
+    MistosADefinirService,
     PainelService,
     ProducaoDoDiaService,
     RelatoriosDePeriodoService,

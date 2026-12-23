@@ -27,6 +27,8 @@ export interface PedidoResumo {
   horarioEntrega: string | null;
   cliente: Referencia;
   quantidadeItens: number;
+  /** Salgados mistos ainda sem sabor; zero quando não há. */
+  mistoADefinir: number;
   totalCentavos: number;
   totalPagoCentavos: number;
   saldoDevedorCentavos: number;
@@ -54,6 +56,8 @@ export interface ItemPedido {
   quantidade: number;
   precoUnitarioCentavos: number;
   subtotalCentavos: number;
+  /** Sabor escolhido para o misto do pedido. */
+  doMisto: boolean;
   observacao: string | null;
 }
 
@@ -65,6 +69,13 @@ export interface Pagamento {
   criadoEm: string;
   estornadoEm: string | null;
   estornadoPor: Referencia | null;
+}
+
+/** O misto não tem preço: cada sabor entra como item, pelo próprio preço. */
+export interface Misto {
+  unidades: number;
+  definidas: number;
+  aDefinir: number;
 }
 
 export interface PedidoDetalhe {
@@ -81,6 +92,8 @@ export interface PedidoDetalhe {
   cliente: Referencia & { telefone: string | null; endereco: string | null; ativo: boolean };
   registradoPor: Referencia;
   resumo: ResumoFinanceiro;
+  /** null quando o pedido não tem misto. */
+  misto: Misto | null;
   itens: ItemPedido[];
   pagamentos: Pagamento[];
   transicoesPermitidas: StatusPedido[];
@@ -98,6 +111,8 @@ export interface DadosPedido {
   observacao: string | null;
   /** Só em entrega; null usa o endereço do cadastro do cliente ao criar. */
   enderecoEntrega: string | null;
+  /** Quantos salgados mistos; null tira o misto do pedido. */
+  unidadesMisto?: number | null;
 }
 
 export type AlteracaoPedido = Partial<DadosPedido>;
@@ -109,6 +124,8 @@ export interface NovoItem {
   quantidade: number;
   produtorId?: string;
   observacao?: string | null;
+  /** Sabor do misto: desconta do que falta definir. */
+  doMisto?: boolean;
 }
 
 export interface AlteracaoItem {
@@ -133,4 +150,6 @@ export interface ConsultaPedidos {
   clienteId?: string;
   /** Só confirmados e concluídos que ainda devem algo; o fiado não quita. */
   faltaPagar?: boolean;
+  /** Só os que têm mistos sem sabor, fora os cancelados. */
+  mistoADefinir?: boolean;
 }
