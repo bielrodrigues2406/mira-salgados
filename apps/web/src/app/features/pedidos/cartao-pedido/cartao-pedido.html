@@ -19,6 +19,13 @@
         <ms-icone [nome]="ehHoje() ? 'relogio' : 'calendario'" />
         {{ quando() }}
       </span>
+      @if (pedido().mistoADefinir > 0 && !cancelado()) {
+        <span class="meta marcador misto numerico"
+          ><ms-icone nome="atencao" [tamanho]="14" />{{
+            mistosSemSabor(pedido().mistoADefinir)
+          }}</span
+        >
+      }
       @if (pedido().temDesconto) {
         <span class="meta marcador"><ms-icone nome="desconto" [tamanho]="14" />Desconto</span>
       }
@@ -34,7 +41,9 @@
         <span class="total numerico" [class.apagado]="cancelado()">
           {{ pedido().totalCentavos | moeda }}
         </span>
-        @if (falta() > 0) {
+        @if (pedido().mistoADefinir > 0 && !cancelado()) {
+          <span class="falta">até agora</span>
+        } @else if (falta() > 0) {
           <span class="falta numerico">falta {{ falta() | moeda }}</span>
         }
       </span>

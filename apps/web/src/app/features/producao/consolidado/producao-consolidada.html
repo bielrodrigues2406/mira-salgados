@@ -50,3 +50,28 @@
     }
   </section>
 }
+
+@if (producao().mistoADefinir.unidades > 0) {
+  <section class="grupo" aria-labelledby="grupo-misto">
+    <div class="grupo-titulo">
+      <h2 class="texto-rotulo" id="grupo-misto">Sem sabor definido</h2>
+      <span class="texto-legenda numerico">
+        {{ contagem(producao().mistoADefinir.unidades, 'unidade', 'unidades') }}
+      </span>
+    </div>
+    @for (pedido of producao().mistoADefinir.pedidos; track pedido.id) {
+      <article class="linha">
+        <div class="linha-textos">
+          <h3 class="linha-produto">Misto</h3>
+          <a class="escolher numerico" [routerLink]="['/pedidos', pedido.id]"
+            >Escolher sabores do pedido #{{ pedido.numero }}</a
+          >
+        </div>
+        <div class="linha-quantidade">
+          <span class="quantidade numerico">{{ numero(pedido.unidades) }}</span>
+          <span class="unidades">{{ pedido.unidades === 1 ? 'unidade' : 'unidades' }}</span>
+        </div>
+      </article>
+    }
+  </section>
+}

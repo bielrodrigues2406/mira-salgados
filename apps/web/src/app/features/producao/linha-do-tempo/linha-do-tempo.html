@@ -65,6 +65,23 @@
                   </div>
                 </li>
               }
+              @if (pedido.mistoADefinir > 0) {
+                <li class="item">
+                  <div class="item-textos">
+                    <span class="item-produto">Misto</span>
+                    <span class="item-observacao">
+                      <ms-icone nome="atencao" [tamanho]="16" />
+                      <span>Sem sabor definido</span>
+                    </span>
+                    <a class="escolher nao-imprimir" [routerLink]="['/pedidos', pedido.id]"
+                      >Escolher sabores</a
+                    >
+                  </div>
+                  <div class="item-quantidade">
+                    <span class="quantidade numerico">{{ numero(pedido.mistoADefinir) }}</span>
+                  </div>
+                </li>
+              }
             </ul>
           </article>
         }

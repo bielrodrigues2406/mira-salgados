@@ -38,6 +38,10 @@
   font-weight: 700;
 }
 
+.sem-preco {
+  color: var(--cor-atencao);
+}
+
 .com-icone {
   display: inline-flex;
   align-items: center;

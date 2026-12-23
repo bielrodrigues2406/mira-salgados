@@ -1,4 +1,13 @@
-import { Component, computed, DestroyRef, inject, signal, type Signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  type Signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import type { Pagina, PaginacaoMeta } from '../../../core/models/api';
@@ -54,6 +63,9 @@ interface Secao {
 export class ListaPedidos {
   private readonly servico = inject(PedidosService);
 
+  /** ?misto=sem-sabor, o link do aviso do Início. */
+  readonly misto = input<string>();
+
   protected readonly hoje = hoje();
   protected readonly termo = signal('');
   private readonly busca = signal('');
@@ -64,11 +76,13 @@ export class ListaPedidos {
     rotulo: APARENCIA_DO_STATUS[status].rotulo,
   }));
   protected readonly faltaPagar = signal(false);
+  protected readonly mistoADefinir = linkedSignal(() => this.misto() === 'sem-sabor');
   protected readonly filtrando = computed(
     () => this.busca() !== '' || this.quantidadeDeFiltros() > 0,
   );
   protected readonly quantidadeDeFiltros = computed(
-    () => this.statusFiltrados().length + (this.faltaPagar() ? 1 : 0),
+    () =>
+      this.statusFiltrados().length + (this.faltaPagar() ? 1 : 0) + (this.mistoADefinir() ? 1 : 0),
   );
 
   private readonly vencemHoje = this.servico.listar(() => ({
@@ -136,12 +150,18 @@ export class ListaPedidos {
     this.voltarAoInicio();
   }
 
+  protected alternarMistoADefinir(): void {
+    this.mistoADefinir.update((atual) => !atual);
+    this.voltarAoInicio();
+  }
+
   protected limparFiltros(): void {
     clearTimeout(this.temporizador);
     this.termo.set('');
     this.busca.set('');
     this.statusFiltrados.set([]);
     this.faltaPagar.set(false);
+    this.mistoADefinir.set(false);
     this.voltarAoInicio();
   }
 
@@ -166,6 +186,7 @@ export class ListaPedidos {
         busca: this.busca() || undefined,
         status: status.length > 0 ? [...status] : undefined,
         faltaPagar: this.faltaPagar() || undefined,
+        mistoADefinir: this.mistoADefinir() || undefined,
       };
     });
     const valor = computed((): Pagina<PedidoResumo> | undefined =>

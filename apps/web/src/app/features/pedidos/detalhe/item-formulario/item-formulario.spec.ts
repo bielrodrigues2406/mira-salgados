@@ -137,4 +137,25 @@ describe('ItemFormulario', () => {
       },
     ]);
   });
+
+  it('no misto, não passa do que falta e oferece as quantidades que cabem', async () => {
+    await montar();
+    fixture.componentRef.setInput('faltamNoMisto', 120);
+    escolherProduto('coxinha');
+    await fixture.whenStable();
+
+    expect(
+      [...tela.querySelectorAll('.atalho')].map((atalho) => atalho.textContent.trim()),
+    ).toEqual(['50', '100', 'Todos (120)']);
+
+    const campo = tela.querySelector<HTMLInputElement>('input[type="number"]');
+    if (!campo) throw new Error('Campo de quantidade não encontrado');
+    campo.value = '121';
+    campo.dispatchEvent(new Event('input'));
+    tela.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+
+    expect(tela.textContent).toContain('No misto só faltam 120.');
+    expect(enviados).toEqual([]);
+  });
 });

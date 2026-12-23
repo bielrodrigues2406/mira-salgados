@@ -62,6 +62,7 @@
   @if (
     painel.hoje.semPagamento.pedidos.length > 0 ||
     painel.familia.rascunhos > 0 ||
+    painel.familia.mistoADefinir.unidades > 0 ||
     painel.familia.fiados.totalEmAbertoCentavos > 0
   ) {
     <section class="atencao" aria-labelledby="titulo-atencao">
@@ -80,6 +81,26 @@
               <ms-icone nome="chevronDireita" [tamanho]="16" />
             </a>
           </li>
+        }
+        @if (painel.familia.mistoADefinir; as misto) {
+          @if (misto.unidades > 0) {
+            <li>
+              <a
+                class="aviso"
+                [routerLink]="
+                  misto.pedidos.length === 1 ? ['/pedidos', misto.pedidos[0]!.id] : '/pedidos'
+                "
+                [queryParams]="misto.pedidos.length === 1 ? {} : { misto: 'sem-sabor' }"
+              >
+                <ms-icone nome="atencao" [tamanho]="20" />
+                <span class="aviso-texto">
+                  <strong class="numerico">{{ mistosSemSabor(misto.unidades) }}</strong>
+                  nos próximos dias ({{ listaDePedidos(numerosDe(misto)) }})
+                </span>
+                <ms-icone nome="chevronDireita" [tamanho]="16" />
+              </a>
+            </li>
+          }
         }
         @if (painel.familia.rascunhos > 0) {
           <li>

@@ -31,7 +31,7 @@ import {
   periodoDaProducao,
   periodoVizinho,
 } from './periodo-da-producao';
-import { contagem } from '../../shared/utils/textos';
+import { contagem, mistosSemSabor } from '../../shared/utils/textos';
 
 export type ModoDaProducao = 'cronologico' | 'consolidado' | 'semana';
 
@@ -123,6 +123,9 @@ export class Producao {
       contagem(producao.quantidadePedidos, 'encomenda confirmada', 'encomendas confirmadas'),
       contagem(producao.unidades, 'salgado', 'salgados'),
       contagem(producao.quantidadeProdutores, 'produtor', 'produtores'),
+      ...(producao.mistoADefinir.unidades > 0
+        ? [mistosSemSabor(producao.mistoADefinir.unidades)]
+        : []),
     ].join(' · ');
   });
 
@@ -138,17 +141,28 @@ export class Producao {
     return csv(
       `producao-${this.dia()}`,
       ['Preparo', 'Produto', 'Produtor', 'Salgados', 'Centos', 'Avulsas', 'Pedidos'],
-      producao.consolidado.flatMap((grupo) =>
-        grupo.linhas.map((linha) => [
-          APARENCIA_DO_PREPARO[grupo.preparo].rotulo,
-          linha.produto.nome,
-          linha.produtor.nome,
-          linha.unidades,
-          linha.centos,
-          linha.avulsas,
-          linha.pedidos.map((numero) => `#${String(numero)}`).join(' '),
+      [
+        ...producao.consolidado.flatMap((grupo) =>
+          grupo.linhas.map((linha) => [
+            APARENCIA_DO_PREPARO[grupo.preparo].rotulo,
+            linha.produto.nome,
+            linha.produtor.nome,
+            linha.unidades,
+            linha.centos,
+            linha.avulsas,
+            linha.pedidos.map((numero) => `#${String(numero)}`).join(' '),
+          ]),
+        ),
+        ...producao.mistoADefinir.pedidos.map((pedido) => [
+          '',
+          'Misto sem sabor',
+          '',
+          pedido.unidades,
+          '',
+          '',
+          `#${String(pedido.numero)}`,
         ]),
-      ),
+      ],
     );
   };
 

@@ -23,6 +23,7 @@ function acerto(data: string): Acerto {
     fiado: { valorCentavos: 39000, pedidos: [1045] },
     semPagamento: { valorCentavos: 40500, pedidos: [1043, 1044] },
     totalProduzidoCentavos: 141700,
+    mistoADefinir: { unidades: 0, pedidos: [] },
     produtores: [
       {
         produtor: { id: 'mira', nome: 'Mira' },
@@ -162,5 +163,15 @@ describe('AcertoDiario', () => {
     });
 
     expect(tela.textContent).toContain('Nenhuma encomenda nesta data');
+  });
+
+  it('avisa dos mistos fora da conta, com o pedido a um toque', async () => {
+    await abrir('/relatorios', hoje(), {
+      ...acerto(hoje()),
+      mistoADefinir: { unidades: 180, pedidos: [{ id: 'p9', numero: 9, unidades: 180 }] },
+    });
+
+    expect(textos('ms-aviso-misto')[0]).toContain('180 mistos sem sabor fora desta conta.');
+    expect(tela.querySelector('ms-aviso-misto a')?.getAttribute('href')).toBe('/pedidos/p9');
   });
 });

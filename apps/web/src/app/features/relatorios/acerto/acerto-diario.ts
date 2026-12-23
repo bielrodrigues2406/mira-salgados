@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { RelatoriosService } from '../../../core/services/relatorios.service';
 import { Compartilhar } from '../../../shared/components/compartilhar/compartilhar';
+import { AvisoMisto } from '../../../shared/components/aviso-misto/aviso-misto';
 import { EstadoErro } from '../../../shared/components/estado-erro/estado-erro';
 import { EstadoVazio } from '../../../shared/components/estado-vazio/estado-vazio';
 import { Icone } from '../../../shared/components/icone/icone';
@@ -23,6 +24,7 @@ import { CartaoProdutor } from './cartao-produtor/cartao-produtor';
 @Component({
   selector: 'ms-acerto-diario',
   imports: [
+    AvisoMisto,
     CartaoProdutor,
     Compartilhar,
     EstadoErro,

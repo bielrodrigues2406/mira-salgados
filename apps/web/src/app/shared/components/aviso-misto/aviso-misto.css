@@ -1,0 +1,7 @@
+.pedido {
+  display: inline-block;
+  margin-right: 12px;
+  padding: 4px 0;
+  color: var(--cor-acao);
+  font-weight: 600;
+}

@@ -1,0 +1,14 @@
+@if (unidades() > 0) {
+  <div class="alerta alerta-atencao" role="status">
+    <ms-icone nome="atencao" [tamanho]="20" />
+    <span>
+      <strong class="numerico">{{ mistosSemSabor(unidades()) }}</strong>
+      fora desta conta. O valor entra quando os sabores forem escolhidos.
+      @for (pedido of pedidos(); track pedido.id) {
+        <a class="pedido numerico" [routerLink]="['/pedidos', pedido.id]"
+          >Pedido #{{ pedido.numero }}</a
+        >
+      }
+    </span>
+  </div>
+}

@@ -98,6 +98,8 @@
         <span id="novo-pagamento-ajuda" class="campo-ajuda numerico">
           @if (ehFiado()) {
             Fiado não quita: o valor continua no saldo devedor do cliente.
+          } @else if (aceitaSinal()) {
+            Pode ser um sinal: o total ainda sobe com os sabores do misto.
           } @else {
             Saldo em aberto: {{ pedido().resumo.saldoDevedorCentavos | moeda }}.
           }

@@ -48,8 +48,12 @@ export class PagamentosPedido {
   protected readonly erro = signal<string | null>(null);
   protected readonly erroDoFormulario = signal<string | null>(null);
 
+  /** Com misto sem sabor, o cliente pode dar um sinal maior que o total até agora. */
+  protected readonly aceitaSinal = computed(() => (this.pedido().misto?.aDefinir ?? 0) > 0);
   protected readonly podeRegistrar = computed(
-    () => this.pedido().status !== 'CANCELADO' && this.pedido().resumo.saldoDevedorCentavos > 0,
+    () =>
+      this.pedido().status !== 'CANCELADO' &&
+      (this.pedido().resumo.saldoDevedorCentavos > 0 || this.aceitaSinal()),
   );
 
   private readonly valores = signal<{ forma: FormaPagamento; valor: string }>({
@@ -100,9 +104,10 @@ export class PagamentosPedido {
   protected abrir(): void {
     this.erro.set(null);
     this.erroDoFormulario.set(null);
+    const saldo = this.pedido().resumo.saldoDevedorCentavos;
     this.formulario().reset({
       forma: 'DINHEIRO',
-      valor: centavosParaTexto(this.pedido().resumo.saldoDevedorCentavos),
+      valor: saldo > 0 ? centavosParaTexto(saldo) : '',
     });
     this.registrando.set(true);
   }

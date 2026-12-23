@@ -10,6 +10,7 @@ import {
   ChipPreparo,
 } from '../../../shared/components/chip-preparo/chip-preparo';
 import { Compartilhar } from '../../../shared/components/compartilhar/compartilhar';
+import { AvisoMisto } from '../../../shared/components/aviso-misto/aviso-misto';
 import { EstadoErro } from '../../../shared/components/estado-erro/estado-erro';
 import { EstadoVazio } from '../../../shared/components/estado-vazio/estado-vazio';
 import { ListaEsqueleto } from '../../../shared/components/lista-esqueleto/lista-esqueleto';
@@ -34,6 +35,7 @@ const LIMITE_DE_PRODUTORES = 100;
 @Component({
   selector: 'ms-producao-por-produtor',
   imports: [
+    AvisoMisto,
     ChipPreparo,
     Compartilhar,
     EstadoErro,
@@ -101,7 +103,7 @@ export class ProducaoPorProdutor {
   protected readonly mensagem = computed(() => {
     const resultado = this.resultado();
     return resultado && resultado.meta.totalPages <= 1
-      ? mensagemDoAReceber(this.periodo(), resultado.itens)
+      ? mensagemDoAReceber(this.periodo(), resultado.itens, resultado.resumo.mistoADefinir)
       : null;
   });
 

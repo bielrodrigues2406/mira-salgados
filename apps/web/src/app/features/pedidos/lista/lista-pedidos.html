@@ -62,6 +62,17 @@
         }
         <span>Falta pagar</span>
       </button>
+      <button
+        type="button"
+        class="opcao"
+        [attr.aria-pressed]="mistoADefinir()"
+        (click)="alternarMistoADefinir()"
+      >
+        @if (mistoADefinir()) {
+          <ms-icone nome="confirmado" />
+        }
+        <span>Misto sem sabor</span>
+      </button>
       <span class="separador" aria-hidden="true"></span>
       <button
         type="button"

@@ -23,7 +23,7 @@ import { paginaComResumoDe, parametros } from './respostas';
 const RELATORIOS = `${environment.apiUrl}/relatorios`;
 /** Maior página que a API aceita. */
 const PAGINA_DA_EXPORTACAO = 100;
-const SEM_VOLUME: ResumoDeVolume = { unidades: 0, valorCentavos: 0 };
+const SEM_VOLUME: ResumoDeVolume = { unidades: 0, valorCentavos: 0, mistoADefinir: 0 };
 const NADA_A_RECEBER: ResumoDoAReceber = { ...SEM_VOLUME, aReceberCentavos: 0 };
 const SEM_FIADOS: ResumoDosFiados = { totalEmAbertoCentavos: 0, quantidadePedidos: 0 };
 

@@ -12,6 +12,11 @@ export function contagem(valor: number, singular: string, plural: string): strin
   return `${numero(valor)} ${valor === 1 ? singular : plural}`;
 }
 
+/** "1 misto sem sabor", "300 mistos sem sabor" */
+export function mistosSemSabor(unidades: number): string {
+  return contagem(unidades, 'misto sem sabor', 'mistos sem sabor');
+}
+
 /** Como o item foi vendido, abaixo da quantidade em unidades: "2 centos" ou "Avulsas". */
 export function rotuloDaVenda(unidadeVenda: UnidadeVenda, quantidade: number): string {
   if (unidadeVenda === 'CENTO') return contagem(quantidade, 'cento', 'centos');
