@@ -1,5 +1,6 @@
 import { BusinessRuleError } from '../../common/errors/domain.errors.js';
 import type { StatusPedido } from './enums.js';
+import type { Misto } from './misto.js';
 
 // Única fonte das transições permitidas. Condições que dependem do conteúdo do
 // pedido (itens, pagamentos) ficam em validarCondicoesDaTransicao.
@@ -38,14 +39,25 @@ export function validarTransicao(de: StatusPedido, para: StatusPedido): void {
 export interface EstadoParaTransicao {
   quantidadeItens: number;
   pagamentosAtivos: number;
+  /** null quando o pedido não tem misto. */
+  misto: Misto | null;
 }
 
 /** Condições de conteúdo, verificadas depois de a transição em si ser permitida. */
 export function validarCondicoesDaTransicao(para: StatusPedido, estado: EstadoParaTransicao): void {
-  if (para === 'CONFIRMADO' && estado.quantidadeItens === 0) {
+  if (para === 'CONFIRMADO' && estado.quantidadeItens === 0 && estado.misto === null) {
     throw new BusinessRuleError(
       'PEDIDO_SEM_ITENS',
       'Adicione ao menos um item antes de confirmar.',
+    );
+  }
+  // O pedido concluído não muda mais: sem os sabores, o total e a produção de
+  // cada um ficariam incompletos para sempre.
+  if (para === 'CONCLUIDO' && estado.misto !== null && estado.misto.aDefinir > 0) {
+    throw new BusinessRuleError(
+      'MISTO_A_DEFINIR',
+      `O misto ainda tem ${estado.misto.aDefinir} sem sabor definido. Escolha os sabores ou diminua a quantidade.`,
+      { aDefinir: estado.misto.aDefinir },
     );
   }
   // Decisão D4: cancelar exige estornar antes, para o caixa não ficar com

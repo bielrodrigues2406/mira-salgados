@@ -27,6 +27,7 @@ import {
 @Index('ix_pedidos_data_entrega_status', ['dataEntrega', 'status'])
 @Index('ix_pedidos_cliente_status', ['clienteId', 'status'])
 @Check('ck_pedidos_desconto_nao_negativo', 'desconto >= 0')
+@Check('ck_pedidos_unidades_misto_positiva', 'unidades_misto > 0')
 @Check('ck_pedidos_observacao_preenchida', "btrim(observacao) <> ''")
 @Check('ck_pedidos_endereco_entrega_preenchido', "btrim(endereco_entrega) <> ''")
 export class Pedido {
@@ -67,6 +68,10 @@ export class Pedido {
     transformer: centavosTransformer,
   })
   desconto: Centavos;
+
+  /** Quantos salgados mistos o cliente pediu; os sabores são itens com doMisto. */
+  @Column({ type: 'integer', nullable: true })
+  unidadesMisto: number | null;
 
   @Column({ type: 'varchar', length: 500, nullable: true })
   observacao: string | null;

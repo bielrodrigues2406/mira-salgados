@@ -15,6 +15,7 @@ const legivel = (texto: string): string => texto.replace(/\u00a0/g, ' ');
 const CELIA = { id: 'celia', nome: 'Célia' };
 const MIRA = { id: 'mira', nome: 'Mira' };
 const COXINHA = { id: 'cx', nome: 'Coxinha' };
+const SEM_MISTO = { unidades: 0, pedidos: [] };
 const KIBE = { id: 'kb', nome: 'Kibe' };
 
 describe('mensagens para o WhatsApp', () => {
@@ -24,11 +25,18 @@ describe('mensagens para o WhatsApp', () => {
       ate: '2026-09-30',
       unidades: 500,
       dias: [
-        { data: '2026-09-28', quantidadePedidos: 0, unidades: 0, produtores: [] },
+        {
+          data: '2026-09-28',
+          quantidadePedidos: 0,
+          unidades: 0,
+          mistoADefinir: SEM_MISTO,
+          produtores: [],
+        },
         {
           data: '2026-09-29',
           quantidadePedidos: 2,
           unidades: 500,
+          mistoADefinir: SEM_MISTO,
           produtores: [
             {
               produtor: MIRA,
@@ -42,7 +50,13 @@ describe('mensagens para o WhatsApp', () => {
             },
           ],
         },
-        { data: '2026-09-30', quantidadePedidos: 0, unidades: 0, produtores: [] },
+        {
+          data: '2026-09-30',
+          quantidadePedidos: 0,
+          unidades: 0,
+          mistoADefinir: SEM_MISTO,
+          produtores: [],
+        },
       ],
     };
 
@@ -72,6 +86,7 @@ describe('mensagens para o WhatsApp', () => {
       data,
       quantidadePedidos: 1,
       unidades,
+      mistoADefinir: SEM_MISTO,
       produtores: [
         {
           produtor: MIRA,
@@ -98,6 +113,7 @@ describe('mensagens para o WhatsApp', () => {
       caixa: { pixCentavos: 30000, dinheiroCentavos: 10000, totalCentavos: 40000 },
       fiado: { valorCentavos: 10000, pedidos: [3] },
       semPagamento: { valorCentavos: 0, pedidos: [] },
+      mistoADefinir: SEM_MISTO,
       produtores: [
         { produtor: MIRA, unidades: 300, valorProduzidoCentavos: 30000 },
         { produtor: CELIA, unidades: 200, valorProduzidoCentavos: 20000 },
@@ -170,5 +186,71 @@ describe('mensagens para o WhatsApp', () => {
     expect(texto).toContain('Entrega: *Sex, 2 out às 10:00*');
     expect(texto).toContain('Endereço: Rua das Flores, 10');
     expect(texto).toContain('Já pago: R$ 50,00 · Falta: R$ 150,00');
+  });
+
+  it('confirmação com misto: o que já foi escolhido, o que falta, e nada de total fechado', () => {
+    const base = {
+      numero: 40,
+      tipoEntrega: 'RETIRADA',
+      dataEntrega: '2026-10-02',
+      horarioEntrega: null,
+      cliente: { nome: 'Ana Paula' },
+    };
+    const sabor = {
+      produto: KIBE,
+      preparo: 'FRITO',
+      unidadeVenda: 'CENTO',
+      quantidade: 0.2,
+      doMisto: true,
+    };
+    const parcial = legivel(
+      mensagemDeConfirmacao({
+        ...base,
+        misto: { unidades: 300, definidas: 20, aDefinir: 280 },
+        itens: [sabor],
+        resumo: { totalCentavos: 1800, totalPagoCentavos: 5000, saldoDevedorCentavos: 0 },
+      } as unknown as PedidoDetalhe),
+    );
+    const vazio = legivel(
+      mensagemDeConfirmacao({
+        ...base,
+        misto: { unidades: 300, definidas: 0, aDefinir: 300 },
+        itens: [],
+        resumo: { totalCentavos: 0, totalPagoCentavos: 0, saldoDevedorCentavos: 0 },
+      } as unknown as PedidoDetalhe),
+    );
+
+    expect(parcial).toContain('• 300 salgados mistos\n   20 Kibe\n   280 a escolher');
+    expect(parcial).toContain('Total até agora: *R$ 18,00*\nJá pago: R$ 50,00');
+    expect(parcial).toContain('Falta escolher os sabores de 280 salgados');
+    expect(parcial).not.toContain('Pagamento recebido');
+    expect(vazio).toContain('• 300 salgados mistos\n   300 a escolher');
+    expect(vazio).not.toContain('R$');
+  });
+
+  it('semana: misto sem sabor entra no dia e no total, mas não na parte de um produtor', () => {
+    const dia = (data: string, mistos: number) => ({
+      data,
+      quantidadePedidos: 1,
+      unidades: mistos,
+      mistoADefinir: { unidades: mistos, pedidos: [{ id: 'p', numero: 9, unidades: mistos }] },
+      produtores: [],
+    });
+    const semana: ProducaoPorDia = {
+      de: '2026-09-28',
+      ate: '2026-09-29',
+      unidades: 400,
+      dias: [dia('2026-09-28', 300), dia('2026-09-29', 100)],
+    };
+
+    expect(mensagemDaSemana(semana)).toContain('*Seg, 28 set*: 300\n• 300 mistos sem sabor');
+    expect(mensagemDaSemana(semana).endsWith('• 400 mistos sem sabor')).toBe(true);
+    expect(mensagemDaSemana(semana, 'celia')).toContain('Nada marcado.');
+  });
+
+  it('a receber: avisa dos mistos fora da conta', () => {
+    expect(mensagemDoAReceber({ de: '2026-10-12', ate: '2026-10-18' }, [], 80)).toContain(
+      'Fora da conta: 80 mistos sem sabor',
+    );
   });
 });

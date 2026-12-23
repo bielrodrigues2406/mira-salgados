@@ -1,5 +1,6 @@
 import type { Preparo } from '../../produtos/preco-produto.entity.js';
 import type { ProducaoPorDia } from '../producao/producao-por-dia.js';
+import { MistoADefinirDto } from './misto-a-definir.dto.js';
 
 interface ReferenciaDto {
   id: string;
@@ -23,6 +24,7 @@ export class DiaDeProducaoDto {
   data: string;
   quantidadePedidos: number;
   unidades: number;
+  mistoADefinir: MistoADefinirDto;
   produtores: ProdutorNoDiaDto[];
 }
 
@@ -43,6 +45,7 @@ export class ProducaoPorDiaDto {
           data: dia.data,
           quantidadePedidos: dia.quantidadePedidos,
           unidades: dia.unidades,
+          mistoADefinir: MistoADefinirDto.de(dia.mistoADefinir),
           produtores: dia.produtores.map((carga) =>
             Object.assign(new ProdutorNoDiaDto(), {
               produtor: referencia(carga.produtor),

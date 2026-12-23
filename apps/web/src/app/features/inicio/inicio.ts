@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import type { DiaDoPainel } from '../../core/models/painel';
-import type { SalgadoDoProdutor } from '../../core/models/producao';
+import type { MistoADefinir, SalgadoDoProdutor } from '../../core/models/producao';
 import { AuthService } from '../../core/services/auth.service';
 import { PainelService } from '../../core/services/painel.service';
 import { APARENCIA_DO_PREPARO } from '../../shared/components/chip-preparo/chip-preparo';
@@ -11,7 +11,7 @@ import { Icone } from '../../shared/components/icone/icone';
 import { ListaEsqueleto } from '../../shared/components/lista-esqueleto/lista-esqueleto';
 import { MoedaPipe } from '../../shared/pipes/moeda.pipe';
 import { dataCurta, dataPorExtenso, hoje } from '../../shared/utils/datas';
-import { contagem, listaDePedidos, numero } from '../../shared/utils/textos';
+import { contagem, listaDePedidos, mistosSemSabor, numero } from '../../shared/utils/textos';
 
 /** Saudação pela hora do aparelho. */
 export function saudacao(agora: Date = new Date()): string {
@@ -56,6 +56,11 @@ export class Inicio {
   protected readonly contagem = contagem;
   protected readonly dataCurta = dataCurta;
   protected readonly listaDePedidos = listaDePedidos;
+  protected readonly mistosSemSabor = mistosSemSabor;
+
+  protected numerosDe(misto: MistoADefinir): number[] {
+    return misto.pedidos.map((pedido) => pedido.numero);
+  }
 
   protected unidadesDoDia(dia: DiaDoPainel): number {
     return dia.minhasUnidades ?? dia.unidades;

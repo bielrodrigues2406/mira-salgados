@@ -1,5 +1,5 @@
 import type { TipoEntrega } from './pedido';
-import type { SalgadoDoProdutor } from './producao';
+import type { MistoADefinir, SalgadoDoProdutor } from './producao';
 import type { ResumoDosFiados } from './relatorios';
 
 interface Referencia {
@@ -60,5 +60,7 @@ export interface Painel {
     fiados: ResumoDosFiados;
     /** Rascunhos com entrega nos próximos dias: ainda fora da produção. */
     rascunhos: number;
+    /** Mistos sem sabor com entrega nos próximos dias. */
+    mistoADefinir: MistoADefinir;
   };
 }

@@ -7,7 +7,7 @@ import { APARENCIA_DO_PREPARO } from '../../../shared/components/chip-preparo/ch
 import { Icone } from '../../../shared/components/icone/icone';
 import { hoje } from '../../../shared/utils/datas';
 import { idUnico } from '../../../shared/utils/id-unico';
-import { contagem, numero } from '../../../shared/utils/textos';
+import { contagem, mistosSemSabor, numero } from '../../../shared/utils/textos';
 
 /** Acima disso a lista aberta pararia de ser um resumo; o resto fica na produção. */
 export const MAXIMO_DE_SALGADOS = 5;
@@ -42,6 +42,8 @@ export class ProducaoDeHoje {
   protected readonly numero = numero;
   protected readonly preparos = APARENCIA_DO_PREPARO;
   protected readonly produtores = computed(() => this.producao()?.porProdutor ?? []);
+  protected readonly mistoADefinir = computed(() => this.producao()?.mistoADefinir.unidades ?? 0);
+  protected readonly mistosSemSabor = mistosSemSabor;
   protected readonly aberto = signal<string | null>(null);
 
   protected readonly produtorAberto = computed(() => {

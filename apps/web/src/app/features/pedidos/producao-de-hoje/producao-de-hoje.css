@@ -175,3 +175,8 @@
   margin-top: 10px;
   color: var(--sobre-comando-secundario);
 }
+
+.misto {
+  color: var(--preparo-frito-sobre-comando);
+  font-weight: 600;
+}

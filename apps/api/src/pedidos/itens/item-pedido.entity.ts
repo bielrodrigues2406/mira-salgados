@@ -78,6 +78,10 @@ export class ItemPedido {
   @Column({ type: 'numeric', precision: 10, scale: 2, transformer: centavosTransformer })
   precoUnitario: Centavos;
 
+  /** Sabor escolhido para o misto do pedido: conta na quantidade combinada. */
+  @Column({ type: 'boolean', default: false })
+  doMisto: boolean;
+
   @Column({ type: 'varchar', length: 300, nullable: true })
   observacao: string | null;
 

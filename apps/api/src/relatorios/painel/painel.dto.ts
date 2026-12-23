@@ -1,5 +1,6 @@
 import type { TipoEntrega } from '../../pedidos/dominio/enums.js';
 import type { Preparo } from '../../produtos/preco-produto.entity.js';
+import { MistoADefinirDto } from '../dto/misto-a-definir.dto.js';
 import type { ResumoDosFiados } from '../fiados/fiados.service.js';
 import type { Ganho, Painel } from './painel.js';
 
@@ -53,6 +54,7 @@ export class PainelDto {
     };
     fiados: ResumoDosFiados;
     rascunhos: number;
+    mistoADefinir: MistoADefinirDto;
   };
 
   // Cópia campo a campo: a resposta não carrega nada além do contrato.
@@ -110,6 +112,7 @@ export class PainelDto {
           quantidadePedidos: familia.fiados.quantidadePedidos,
         },
         rascunhos: familia.rascunhos,
+        mistoADefinir: MistoADefinirDto.de(familia.mistoADefinir),
       },
     });
   }

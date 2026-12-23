@@ -41,6 +41,11 @@
         </p>
       </section>
 
+      <ms-aviso-misto
+        [unidades]="acerto.mistoADefinir.unidades"
+        [pedidos]="acerto.mistoADefinir.pedidos"
+      />
+
       <section class="cartao caixa" aria-labelledby="titulo-caixa">
         <h2 id="titulo-caixa" class="texto-titulo">Caixa por forma de recebimento</h2>
         <div class="barra-caixa" role="img" [attr.aria-label]="descricaoDaBarra()">

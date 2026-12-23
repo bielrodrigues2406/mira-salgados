@@ -1,0 +1,83 @@
+@if (editando()) {
+  <form class="formulario" aria-label="Quantidade de mistos" [formRoot]="formulario">
+    <div class="campo">
+      <label class="texto-rotulo" [for]="id + '-unidades'">Quantos salgados mistos</label>
+      <input
+        class="campo-entrada numerico"
+        type="number"
+        inputmode="numeric"
+        step="1"
+        [id]="id + '-unidades'"
+        [formField]="formulario.unidades"
+        [attr.aria-invalid]="formulario.unidades().touched() && formulario.unidades().invalid()"
+        [attr.aria-describedby]="id + '-ajuda ' + id + '-erro'"
+      />
+      <span class="campo-ajuda" [id]="id + '-ajuda'">
+        Os sabores podem ser escolhidos aos poucos, cada um com o seu preço.
+      </span>
+      <ms-erros-do-campo [id]="id + '-erro'" [estado]="formulario.unidades()" />
+    </div>
+    @if (erro(); as mensagem) {
+      <div class="alerta alerta-negativo" role="alert">
+        <ms-icone nome="alerta" [tamanho]="20" />
+        <span>{{ mensagem }}</span>
+      </div>
+    }
+    <div class="acoes">
+      <button
+        type="submit"
+        class="botao botao-primario salvar"
+        [disabled]="formulario().submitting()"
+      >
+        Salvar quantidade
+      </button>
+      <button type="button" class="botao botao-secundario" (click)="editando.set(false)">
+        Cancelar
+      </button>
+    </div>
+    @if (misto(); as misto) {
+      @if (misto.definidas === 0) {
+        <button type="button" class="botao botao-negativo" (click)="remover()">
+          Tirar o misto do pedido
+        </button>
+      }
+    }
+  </form>
+} @else if (misto(); as misto) {
+  <div class="situacao">
+    <div class="numeros">
+      <span class="numerico">
+        <strong>{{ numero(misto.definidas) }}</strong> de {{ numero(misto.unidades) }} com sabor
+      </span>
+      @if (pedido().editavel) {
+        <button type="button" class="botao botao-terciario alterar" (click)="abrir()">
+          <ms-icone nome="editar" [tamanho]="16" />
+          <span>Alterar quantidade</span>
+        </button>
+      }
+    </div>
+    <div
+      class="barra"
+      role="img"
+      [attr.aria-label]="misto.definidas + ' de ' + misto.unidades + ' mistos com sabor definido'"
+    >
+      <div class="barra-preenchida barra-animada" [style.width.%]="percentual()"></div>
+    </div>
+    @if (misto.aDefinir > 0) {
+      <span class="falta numerico">
+        <ms-icone nome="atencao" [tamanho]="16" />
+        <span>{{ numero(misto.aDefinir) }} sem sabor definido</span>
+      </span>
+    } @else {
+      <span class="completo">
+        <ms-icone nome="confirmado" [tamanho]="16" />
+        <span>Todos os sabores definidos</span>
+      </span>
+    }
+  </div>
+} @else if (pedido().editavel) {
+  <button type="button" class="botao botao-secundario incluir" (click)="abrir()">
+    <ms-icone nome="mais" />
+    <span>Adicionar misto</span>
+  </button>
+}

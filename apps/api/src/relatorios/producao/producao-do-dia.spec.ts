@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Preparo, UnidadeVenda } from '../../produtos/preco-produto.entity.js';
-import { type LinhaDeProducao, montarProducaoDoDia, unidadesDe } from './producao-do-dia.js';
+import { unidadesDe } from '../../pedidos/dominio/misto.js';
+import type { PedidoComMistoADefinir } from '../misto/mistos-a-definir.service.js';
+import { type LinhaDeProducao, montarProducaoDoDia } from './producao-do-dia.js';
 
 interface Pedido {
   numero: number;
@@ -61,6 +63,20 @@ const DIA = [
   item(P1045, 'Coxinha de frango', 'CONGELADO', MIRA, 3),
   item(P1045, 'Kibe', 'CONGELADO', CELIA, 2),
 ];
+
+const misto = (parcial: Partial<PedidoComMistoADefinir>): PedidoComMistoADefinir => ({
+  data: '2026-09-29',
+  id: 'misto',
+  numero: 1050,
+  status: 'CONFIRMADO',
+  horario: '09:00',
+  tipoEntrega: 'RETIRADA',
+  observacao: null,
+  enderecoEntrega: null,
+  cliente: { id: 'ana', nome: 'Ana' },
+  aDefinir: 300,
+  ...parcial,
+});
 
 describe('produção do dia', () => {
   it('converte centos em unidades', () => {
@@ -161,6 +177,7 @@ describe('produção do dia', () => {
       quantidadePedidos: 0,
       quantidadeProdutores: 0,
       unidades: 0,
+      mistoADefinir: { unidades: 0, pedidos: [] },
       porPreparo: [
         { preparo: 'FRITO', unidades: 0 },
         { preparo: 'ASSADO', unidades: 0 },
@@ -170,5 +187,39 @@ describe('produção do dia', () => {
       faixas: [],
       consolidado: [],
     });
+  });
+
+  it('pedido só com misto aparece no horário dele, sem preparo nem produtor', () => {
+    const producao = montarProducaoDoDia(DIA, [misto({})]);
+
+    expect(producao.quantidadePedidos).toBe(5);
+    expect(producao.quantidadeProdutores).toBe(3);
+    expect(producao.unidades).toBe(1870);
+    expect(producao.mistoADefinir).toEqual({
+      unidades: 300,
+      pedidos: [{ id: 'misto', numero: 1050, unidades: 300 }],
+    });
+    expect(producao.faixas.map((faixa) => faixa.horario)).toEqual([
+      '09:00',
+      '10:00',
+      '11:30',
+      '15:00',
+      null,
+    ]);
+    expect(producao.faixas[0]).toMatchObject({
+      unidades: 300,
+      pedidos: [{ numero: 1050, unidades: 300, mistoADefinir: 300, itens: [] }],
+    });
+    expect(producao.porPreparo.reduce((soma, preparo) => soma + preparo.unidades, 0)).toBe(1570);
+  });
+
+  it('misto em parte definido soma o que falta no mesmo pedido', () => {
+    const producao = montarProducaoDoDia(DIA, [
+      misto({ id: 'p1042', numero: 1042, horario: '10:00', aDefinir: 50 }),
+    ]);
+
+    expect(producao.quantidadePedidos).toBe(4);
+    expect(producao.faixas[0]?.pedidos).toHaveLength(1);
+    expect(producao.faixas[0]?.pedidos[0]).toMatchObject({ unidades: 370, mistoADefinir: 50 });
   });
 });

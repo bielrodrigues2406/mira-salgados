@@ -140,6 +140,12 @@
   gap: 6px;
 }
 
+.escolher {
+  align-self: flex-start;
+  color: var(--cor-acao);
+  font-weight: 600;
+}
+
 .linha-quantidade {
   display: flex;
   flex-shrink: 0;

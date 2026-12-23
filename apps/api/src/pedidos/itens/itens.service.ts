@@ -8,6 +8,7 @@ import { Produto } from '../../produtos/produto.entity.js';
 import {
   AgregadoPedidoService,
   garantirConsistenciaFinanceira,
+  garantirConteudo,
   garantirEditavel,
   type PedidoAgregado,
   resumir,
@@ -44,6 +45,14 @@ export class ItensService {
       const pedido = await this.agregados.bloquear(manager, pedidoId);
       garantirEditavel(pedido);
 
+      const doMisto = dados.doMisto ?? false;
+      if (doMisto && pedido.unidadesMisto === null) {
+        throw new BusinessRuleError(
+          'PEDIDO_SEM_MISTO',
+          'Informe quantos salgados mistos o pedido tem antes de escolher os sabores.',
+        );
+      }
+
       validarQuantidade(dados.unidadeVenda, dados.quantidade);
       const produto = await manager.getRepository(Produto).findOneBy({ id: dados.produtoId });
       if (!produto?.ativo) {
@@ -74,6 +83,7 @@ export class ItensService {
           unidadeVenda: dados.unidadeVenda,
           quantidade: dados.quantidade,
           precoUnitario: preco.preco,
+          doMisto,
           observacao: dados.observacao ?? null,
         }),
       );
@@ -122,13 +132,6 @@ export class ItensService {
       await manager.getRepository(ItemPedido).remove(item);
       await this.registrar(manager, 'EXCLUSAO', itemId, antes, null, autorId);
 
-      const { itens } = await this.agregados.itensEPagamentos(manager, pedidoId);
-      if (pedido.status === 'CONFIRMADO' && itens.length === 0) {
-        throw new BusinessRuleError(
-          'PEDIDO_SEM_ITENS',
-          'Um pedido confirmado precisa de ao menos um item. Cancele o pedido se nada será entregue.',
-        );
-      }
       await this.verificarInvariantes(manager, pedido);
       return this.agregados.carregar(manager, pedidoId);
     });
@@ -147,6 +150,7 @@ export class ItensService {
   // Depois da alteração, dentro da mesma transação: uma violação desfaz tudo.
   private async verificarInvariantes(manager: EntityManager, pedido: Pedido): Promise<void> {
     const { itens, pagamentos } = await this.agregados.itensEPagamentos(manager, pedido.id);
+    garantirConteudo(pedido, itens);
     garantirConsistenciaFinanceira(pedido, resumir(pedido, itens, pagamentos));
   }
 

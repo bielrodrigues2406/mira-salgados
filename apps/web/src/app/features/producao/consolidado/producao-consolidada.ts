@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import type { LinhaConsolidada, ProducaoDoDia } from '../../../core/models/producao';
 import { Chip } from '../../../shared/components/chip/chip';
@@ -11,7 +12,7 @@ import { composicao, contagem, listaDePedidos, numero } from '../../../shared/ut
 /** Modo consolidado: volume por produto, preparo e produtor, sem divisão por pedido. */
 @Component({
   selector: 'ms-producao-consolidada',
-  imports: [Chip, ChipPreparo],
+  imports: [Chip, ChipPreparo, RouterLink],
   templateUrl: './producao-consolidada.html',
   styleUrl: './producao-consolidada.css',
 })

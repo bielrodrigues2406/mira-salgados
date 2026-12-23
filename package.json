@@ -24,7 +24,7 @@
   },
   "lint-staged": {
     "*.{ts,js,mjs,cjs,html}": [
-      "eslint --fix --max-warnings=0",
+      "eslint --fix --max-warnings=0 --no-warn-ignored",
       "prettier --write"
     ],
     "*.{json,md,css,yml,yaml}": "prettier --write"
@@ -50,6 +50,9 @@
     "msgpackr-extract": false
   },
   "overrides": {
-    "multer": "2.5.0"
+    "multer": "2.5.0",
+    "jsonwebtoken": {
+      "semver": "^7.8.6"
+    }
   }
 }

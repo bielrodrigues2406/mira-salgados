@@ -93,6 +93,20 @@ describe('cálculos do pedido', () => {
     ).toBe('PAGO');
   });
 
+  it('com misto sem sabor nunca fica pago, mesmo com o parcial coberto', () => {
+    const kibe = [{ quantidade: 1, precoUnitario: c(9000) }];
+
+    expect(resumoFinanceiro(kibe, c(0), [], 200).statusPagamento).toBe('PENDENTE');
+    expect(resumoFinanceiro([], c(0), [{ forma: 'PIX', valor: c(5000) }], 300)).toMatchObject({
+      total: 0,
+      saldoDevedor: 0,
+      statusPagamento: 'PARCIAL',
+    });
+    expect(
+      resumoFinanceiro(kibe, c(0), [{ forma: 'PIX', valor: c(9000) }], 200).statusPagamento,
+    ).toBe('PARCIAL');
+  });
+
   it.each([
     [c(54000), c(0), 'PENDENTE'],
     [c(54000), c(1), 'PARCIAL'],

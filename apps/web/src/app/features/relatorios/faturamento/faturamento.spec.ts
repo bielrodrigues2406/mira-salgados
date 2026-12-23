@@ -24,6 +24,7 @@ function faturamento(periodo: Periodo): Resposta {
     fiadoCentavos: 4000,
     aReceberCentavos: 27000,
     ticketMedioCentavos: 14000,
+    mistoADefinir: 0,
     porDia: [
       { data: '2026-10-01', quantidadePedidos: 1, faturamentoCentavos: 18000 },
       { data: '2026-10-03', quantidadePedidos: 2, faturamentoCentavos: 24000 },

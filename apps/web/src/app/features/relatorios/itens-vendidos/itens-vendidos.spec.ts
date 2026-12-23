@@ -51,7 +51,7 @@ describe('ItensVendidos', () => {
     requisicao.flush({
       data: ITENS,
       meta: { page: pagina, pageSize: 20, total: 42, totalPages: 3 },
-      resumo: { unidades: 1800, valorCentavos: 163350 },
+      resumo: { mistoADefinir: 0, unidades: 1800, valorCentavos: 163350 },
     });
   }
 

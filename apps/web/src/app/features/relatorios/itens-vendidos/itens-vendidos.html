@@ -1,5 +1,9 @@
 <ms-seletor-periodo [periodo]="periodo()" (periodoMudou)="mudarPeriodo($event)" />
 
+@if (resultado(); as resultado) {
+  <ms-aviso-misto [unidades]="resultado.resumo.mistoADefinir" />
+}
+
 @switch (estado()) {
   @case ('carregando') {
     <ms-lista-esqueleto rotulo="Carregando os itens vendidos" [quantidade]="5" />

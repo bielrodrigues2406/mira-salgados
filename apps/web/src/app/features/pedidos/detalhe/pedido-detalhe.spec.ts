@@ -48,9 +48,11 @@ function pedido(dados: Partial<Pedido> = {}): Pedido {
         quantidade: 3,
         precoUnitarioCentavos: 9500,
         subtotalCentavos: 28500,
+        doMisto: false,
         observacao: null,
       },
     ],
+    misto: null,
     pagamentos: [],
     transicoesPermitidas: ['CONFIRMADO', 'CANCELADO'],
     editavel: true,
@@ -61,6 +63,14 @@ function pedido(dados: Partial<Pedido> = {}): Pedido {
 }
 
 const VAZIA = { data: [], meta: { page: 1, pageSize: 100, total: 0, totalPages: 0 } };
+
+const BACALHAU = {
+  id: 'bacalhau',
+  nome: 'Bolinho de bacalhau',
+  ativo: true,
+  produtorPadrao: { id: 'pr-Mira', nome: 'Mira', ativo: true },
+  precosVigentes: [{ id: 'b1', preparo: 'FRITO', unidadeVenda: 'CENTO', precoCentavos: 22000 }],
+};
 
 describe('PedidoDetalhe', () => {
   let fixture: ComponentFixture<PedidoDetalhe>;
@@ -74,7 +84,7 @@ describe('PedidoDetalhe', () => {
     });
   }
 
-  async function montar(inicial: Pedido): Promise<void> {
+  async function montar(inicial: Pedido, produtos: object[] = []): Promise<void> {
     TestBed.configureTestingModule({
       imports: [PedidoDetalhe],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -94,7 +104,7 @@ describe('PedidoDetalhe', () => {
       },
     });
     if (inicial.editavel) {
-      (await aguardar('/api/v1/produtos')).flush(VAZIA);
+      (await aguardar('/api/v1/produtos')).flush({ ...VAZIA, data: produtos });
       (await aguardar('/api/v1/produtores')).flush(VAZIA);
     }
     await fixture.whenStable();
@@ -212,5 +222,117 @@ describe('PedidoDetalhe', () => {
 
     expect(texto()).not.toContain('Adicionar item');
     expect(texto()).not.toContain('Editar');
+  });
+
+  it('misto: mostra o que falta, o total até agora e inclui o sabor pelo próprio preço', async () => {
+    await montar(
+      pedido({ misto: { unidades: 300, definidas: 120, aDefinir: 180 }, status: 'CONFIRMADO' }),
+      [BACALHAU],
+    );
+
+    expect(texto()).toContain('120 de 300 com sabor');
+    expect(texto()).toContain('180 sem sabor definido');
+    expect(texto()).toContain('Total até agora');
+    expect(texto()).toContain('Ainda sem preço180 mistos');
+    expect(texto()).not.toContain('do total recebido');
+
+    botao('Adicionar salgado').click();
+    await fixture.whenStable();
+    const produto = tela.querySelector<HTMLSelectElement>('ms-item-formulario select');
+    if (!produto) throw new Error('Seleção de produto não encontrada');
+    produto.value = 'bacalhau';
+    produto.dispatchEvent(new Event('input'));
+    produto.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    botao('Todos (180)').click();
+    await fixture.whenStable();
+    expect(tela.querySelector('.previa')?.textContent.replace(/\s+/g, ' ')).toContain('R$ 396,00');
+    tela
+      .querySelector('ms-item-formulario form')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    const requisicao = await aguardar('/api/v1/pedidos/p1/itens');
+    expect(requisicao.request.body).toMatchObject({
+      produtoId: 'bacalhau',
+      quantidade: 1.8,
+      doMisto: true,
+    });
+    requisicao.flush({
+      data: pedido({ misto: { unidades: 300, definidas: 300, aDefinir: 0 } }),
+    });
+    (await aguardar('/api/v1/clientes/c1')).flush({ data: { id: 'c1', pedidosComSaldo: [] } });
+    await fixture.whenStable();
+
+    expect(texto()).toContain('Todos os sabores definidos');
+    expect(texto()).not.toContain('Total até agora');
+    expect(texto()).not.toContain('Adicionar salgado');
+  });
+
+  it('inclui o misto num pedido que ainda não tem', async () => {
+    await montar(pedido());
+
+    botao('Adicionar misto').click();
+    await fixture.whenStable();
+    const campo = tela.querySelector<HTMLInputElement>('ms-quantidade-misto input');
+    if (!campo) throw new Error('Campo do misto não encontrado');
+    campo.value = '300';
+    campo.dispatchEvent(new Event('input'));
+    tela
+      .querySelector('ms-quantidade-misto form')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    const requisicao = await aguardar('/api/v1/pedidos/p1');
+    expect(requisicao.request.method).toBe('PATCH');
+    expect(requisicao.request.body).toEqual({ unidadesMisto: 300 });
+    requisicao.flush({
+      data: pedido({ itens: [], misto: { unidades: 300, definidas: 0, aDefinir: 300 } }),
+    });
+    (await aguardar('/api/v1/clientes/c1')).flush({ data: { id: 'c1', pedidosComSaldo: [] } });
+    await fixture.whenStable();
+
+    expect(texto()).toContain('300 sem sabor definido');
+    expect(texto()).toContain('Enviar resumo ao cliente');
+  });
+
+  it('aceita sinal com misto sem sabor, mesmo sem saldo em aberto', async () => {
+    await montar(
+      pedido({
+        status: 'CONFIRMADO',
+        itens: [],
+        misto: { unidades: 300, definidas: 0, aDefinir: 300 },
+        resumo: {
+          subtotalCentavos: 0,
+          descontoCentavos: 0,
+          totalCentavos: 0,
+          totalPagoCentavos: 0,
+          totalFiadoCentavos: 0,
+          saldoDevedorCentavos: 0,
+        },
+      }),
+    );
+
+    botao('Registrar pagamento').click();
+    await fixture.whenStable();
+    expect(texto()).toContain('Pode ser um sinal');
+    expect(tela.querySelector<HTMLInputElement>('#novo-pagamento-valor')?.value).toBe('');
+  });
+
+  it('avisa quanto o sinal passou do total depois de definir os sabores', async () => {
+    await montar(
+      pedido({
+        status: 'CONFIRMADO',
+        misto: { unidades: 300, definidas: 300, aDefinir: 0 },
+        resumo: {
+          subtotalCentavos: 28500,
+          descontoCentavos: 0,
+          totalCentavos: 28500,
+          totalPagoCentavos: 30000,
+          totalFiadoCentavos: 0,
+          saldoDevedorCentavos: 0,
+        },
+      }),
+    );
+
+    expect(texto()).toContain('O cliente pagou R$ 15,00 a mais que o total');
   });
 });

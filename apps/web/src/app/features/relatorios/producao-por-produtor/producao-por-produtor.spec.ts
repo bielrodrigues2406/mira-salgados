@@ -85,7 +85,7 @@ describe('ProducaoPorProdutor', () => {
     relatorio.flush({
       data: PRODUCAO,
       meta: { page: 1, pageSize: 20, total: 2, totalPages: 1 },
-      resumo: { unidades: 2200, valorCentavos: 204000, aReceberCentavos: 202000 },
+      resumo: { mistoADefinir: 0, unidades: 2200, valorCentavos: 204000, aReceberCentavos: 202000 },
     });
     await navegacao;
     await harness.fixture.whenStable();
@@ -134,7 +134,7 @@ describe('ProducaoPorProdutor', () => {
     relatorio.flush({
       data: [],
       meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
-      resumo: { unidades: 0, valorCentavos: 0, aReceberCentavos: 0 },
+      resumo: { mistoADefinir: 0, unidades: 0, valorCentavos: 0, aReceberCentavos: 0 },
     });
     await navegacao;
   });
@@ -151,7 +151,7 @@ describe('ProducaoPorProdutor', () => {
     relatorio.flush({
       data: [PRODUCAO[1]],
       meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
-      resumo: { unidades: 1000, valorCentavos: 90000, aReceberCentavos: 90000 },
+      resumo: { mistoADefinir: 0, unidades: 1000, valorCentavos: 90000, aReceberCentavos: 90000 },
     });
     await harness.fixture.whenStable();
 

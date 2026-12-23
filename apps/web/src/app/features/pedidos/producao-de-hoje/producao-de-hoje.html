@@ -1,4 +1,4 @@
-@if (produtores().length > 0) {
+@if (produtores().length > 0 || mistoADefinir() > 0) {
   <section class="cartao-producao" aria-labelledby="titulo-producao-de-hoje">
     <div class="cabecalho">
       <h2 id="titulo-producao-de-hoje" class="titulo">Produção de hoje por produtor</h2>
@@ -23,6 +23,10 @@
         </button>
       }
     </div>
+
+    @if (mistoADefinir() > 0) {
+      <p class="misto numerico">{{ mistosSemSabor(mistoADefinir()) }}</p>
+    }
 
     <div [id]="idDetalhe">
       @if (produtorAberto(); as carga) {

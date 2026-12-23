@@ -129,6 +129,16 @@
         }
       }
 
+      @if (pedido.misto) {
+        <ms-itens-pedido
+          [pedido]="pedido"
+          [doMisto]="true"
+          [produtos]="produtos()"
+          [produtores]="produtores()"
+          (alterado)="aplicar($event)"
+        />
+      }
+
       <ms-itens-pedido
         [pedido]="pedido"
         [produtos]="produtos()"
@@ -154,7 +164,7 @@
         @if (pedido.cliente.endereco; as endereco) {
           <span class="meta"><ms-icone nome="local" />{{ endereco }}</span>
         }
-        @if (pedido.status !== 'CANCELADO' && pedido.itens.length > 0) {
+        @if (pedido.status !== 'CANCELADO' && (pedido.itens.length > 0 || pedido.misto)) {
           <a
             class="meta telefone nao-imprimir"
             target="_blank"

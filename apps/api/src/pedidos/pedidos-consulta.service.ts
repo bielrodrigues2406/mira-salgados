@@ -8,6 +8,7 @@ import { escaparLike } from '../common/utils/like.js';
 import { AgregadoPedidoService, type PedidoAgregado } from './agregado-pedido.js';
 import { resumoDeTotais } from './dominio/calculos.js';
 import { FORMAS_LIQUIDAS, STATUS_EM_VIGOR } from './dominio/enums.js';
+import { mistoADefinirEmSql, UNIDADES_POR_CENTO } from './dominio/misto.js';
 import type { FiltroPedidosDto } from './dto/filtro-pedidos.dto.js';
 import type { PedidoComTotais } from './dto/pedido-resumo.dto.js';
 import { ItemPedido } from './itens/item-pedido.entity.js';
@@ -20,6 +21,7 @@ interface SomaDeItens {
   pedidoId: string;
   subtotal: string;
   quantidade: string;
+  unidadesDoMisto: string;
 }
 
 interface SomaDePagamentos {
@@ -69,6 +71,11 @@ export class PedidosConsultaService {
         .select('item.pedidoId', 'pedidoId')
         .addSelect('SUM(ROUND(item.quantidade * item.precoUnitario, 2))', 'subtotal')
         .addSelect('COUNT(*)', 'quantidade')
+        .addSelect(
+          `COALESCE(SUM(CASE WHEN item.unidadeVenda = 'CENTO' THEN item.quantidade * ${UNIDADES_POR_CENTO}
+            ELSE item.quantidade END) FILTER (WHERE item.doMisto), 0)`,
+          'unidadesDoMisto',
+        )
         .where({ pedidoId: In(ids) })
         .groupBy('item.pedidoId')
         .getRawMany<SomaDeItens>(),
@@ -95,14 +102,17 @@ export class PedidosConsultaService {
     return pedidos.map((pedido) => {
       const doPedido = somaDeItens.get(pedido.id);
       const pago = somaDePagamentos.get(pedido.id);
+      const mistoADefinir = (pedido.unidadesMisto ?? 0) - Number(doPedido?.unidadesDoMisto ?? 0);
       return {
         pedido,
         quantidadeItens: Number(doPedido?.quantidade ?? 0),
+        mistoADefinir,
         resumo: resumoDeTotais({
           subtotal: centavosOuZero(doPedido?.subtotal),
           desconto: pedido.desconto,
           totalPago: centavosOuZero(pago?.pago),
           totalFiado: centavosOuZero(pago?.fiado),
+          mistoADefinir,
         }),
       };
     });
@@ -129,6 +139,12 @@ function aplicarFiltros(consulta: SelectQueryBuilder<Pedido>, filtro: FiltroPedi
               AND g.forma IN (:...liquidasDoSaldo)) > 0`,
       { liquidasDoSaldo: FORMAS_LIQUIDAS },
     );
+  }
+
+  if (filtro.mistoADefinir) {
+    consulta
+      .andWhere("pedido.status <> 'CANCELADO'")
+      .andWhere(`${mistoADefinirEmSql('pedido')} > 0`);
   }
 
   const termo = filtro.busca;

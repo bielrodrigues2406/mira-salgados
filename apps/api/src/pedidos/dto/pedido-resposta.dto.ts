@@ -7,6 +7,7 @@ import type {
   TipoEntrega,
 } from '../dominio/enums.js';
 import { ehTerminal, transicoesPermitidas } from '../dominio/maquina-de-estados.js';
+import { type Misto, resumirMisto } from '../dominio/misto.js';
 import { type PedidoAgregado, resumir } from '../agregado-pedido.js';
 import type { ItemPedido } from '../itens/item-pedido.entity.js';
 import type { Pagamento } from '../pagamentos/pagamento.entity.js';
@@ -53,6 +54,8 @@ export class ItemPedidoDto {
   quantidade: number;
   precoUnitarioCentavos: number;
   subtotalCentavos: number;
+  /** Sabor do misto do pedido. */
+  doMisto: boolean;
   observacao: string | null;
 
   static de(item: ItemPedido): ItemPedidoDto {
@@ -68,6 +71,7 @@ export class ItemPedidoDto {
       quantidade: item.quantidade,
       precoUnitarioCentavos: item.precoUnitario,
       subtotalCentavos: subtotalItem(item),
+      doMisto: item.doMisto,
       observacao: item.observacao,
     });
   }
@@ -111,6 +115,8 @@ export class PedidoDetalheDto {
   cliente: Referencia & { telefone: string | null; endereco: string | null; ativo: boolean };
   registradoPor: Referencia;
   resumo: ResumoFinanceiroDto;
+  /** Quantos salgados mistos, quantos com sabor e quantos faltam; null sem misto. */
+  misto: Misto | null;
   itens: ItemPedidoDto[];
   /** Todos os lançamentos, inclusive estornados, em ordem de registro. */
   pagamentos: PagamentoDto[];
@@ -143,6 +149,7 @@ export class PedidoDetalheDto {
       },
       registradoPor: { id: usuario.id, nome: usuario.nome },
       resumo: ResumoFinanceiroDto.de(resumo),
+      misto: resumirMisto(pedido.unidadesMisto, itens),
       itens: itens.map((item) => ItemPedidoDto.de(item)),
       pagamentos: pagamentos.map((pagamento) => PagamentoDto.de(pagamento)),
       transicoesPermitidas: transicoesPermitidas(pedido.status),

@@ -18,6 +18,8 @@ function dia(
     descontos: centavos(0),
     recebido: centavos(recebido),
     fiado: centavos(fiado),
+    aReceber: centavos(Math.max(faturamento - recebido, 0)),
+    mistoADefinir: 0,
   };
 }
 
@@ -50,5 +52,12 @@ describe('faturamento do período', () => {
       faturamento: 0,
       ticketMedio: 0,
     });
+  });
+
+  it('sinal de misto maior que o total parcial não abate o que os outros devem', () => {
+    const comSinal = { ...dia('2026-10-01', 1, 0, 5000), mistoADefinir: 300 };
+    const resumo = resumirFaturamento([comSinal, dia('2026-10-02', 1, 9000, 0)]);
+
+    expect(resumo).toMatchObject({ aReceber: 9000, mistoADefinir: 300 });
   });
 });

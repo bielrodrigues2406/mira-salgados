@@ -15,10 +15,10 @@ import { comoEnum } from '../../common/validation/enum.js';
 import { Opcional } from '../../common/validation/opcional.js';
 import { ApararOuNulo } from '../../common/validation/transforms.js';
 import { TIPOS_ENTREGA, type TipoEntrega } from '../dominio/enums.js';
-import { VALOR_MAXIMO_CENTAVOS } from './limites.js';
+import { UNIDADES_MISTO_MAXIMA, VALOR_MAXIMO_CENTAVOS } from './limites.js';
 
 // O status muda só por PATCH /pedidos/:id/status, que valida a transição.
-// null em horário e observação apaga o valor.
+// null em horário, observação e misto apaga o valor.
 export class AtualizarPedidoDto {
   @Opcional()
   @IsUUID()
@@ -41,6 +41,13 @@ export class AtualizarPedidoDto {
   @Min(0)
   @Max(VALOR_MAXIMO_CENTAVOS)
   descontoCentavos?: number;
+
+  /** Total de salgados mistos; os sabores entram como itens com doMisto. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(UNIDADES_MISTO_MAXIMA)
+  unidadesMisto?: number | null;
 
   @IsOptional()
   @ApararOuNulo()

@@ -1,5 +1,7 @@
 <form class="formulario" [attr.aria-labelledby]="id + '-titulo'" [formRoot]="formulario">
-  <h3 class="texto-titulo" [id]="id + '-titulo'">Novo item</h3>
+  <h3 class="texto-titulo" [id]="id + '-titulo'">
+    {{ faltamNoMisto() === null ? 'Novo item' : 'Adicionar salgado ao misto' }}
+  </h3>
 
   <div class="campo">
     <label class="texto-rotulo" [for]="id + '-produto'">Produto</label>
@@ -74,6 +76,21 @@
       </div>
     </div>
 
+    @if (atalhos().length > 0) {
+      <div class="atalhos" role="group" aria-label="Quantidades prontas">
+        @for (atalho of atalhos(); track atalho.rotulo) {
+          <button
+            type="button"
+            class="atalho numerico"
+            [attr.aria-pressed]="quantidadeAtual() === atalho.unidades"
+            (click)="usarQuantidade(atalho.unidades)"
+          >
+            {{ atalho.rotulo }}
+          </button>
+        }
+      </div>
+    }
+
     @if (previa(); as conta) {
       <p class="previa numerico" aria-live="polite">
         {{ conta.salgados }} salgados =
@@ -108,7 +125,13 @@
       class="botao botao-primario salvar"
       [disabled]="formulario().submitting()"
     >
-      {{ formulario().submitting() ? 'Adicionando…' : 'Adicionar item' }}
+      {{
+        formulario().submitting()
+          ? 'Adicionando…'
+          : faltamNoMisto() === null
+            ? 'Adicionar item'
+            : 'Adicionar ao misto'
+      }}
     </button>
     <button type="button" class="botao botao-secundario" (click)="cancelar.emit()">Cancelar</button>
   </div>

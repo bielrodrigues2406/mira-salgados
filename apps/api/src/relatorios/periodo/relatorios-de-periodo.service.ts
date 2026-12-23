@@ -4,13 +4,13 @@ import { DataSource } from 'typeorm';
 import { Paginated } from '../../common/pagination/pagination.js';
 import { type Centavos, decimalParaCentavos } from '../../common/utils/dinheiro.js';
 import { FORMAS_LIQUIDAS, STATUS_EM_VIGOR } from '../../pedidos/dominio/enums.js';
+import { mistoADefinirEmSql, UNIDADES_POR_CENTO } from '../../pedidos/dominio/misto.js';
 import type { Preparo } from '../../produtos/preco-produto.entity.js';
 import type {
   FiltroProducaoDto,
   IntervaloDto,
   IntervaloPaginadoDto,
 } from '../dto/intervalo.dto.js';
-import { UNIDADES_POR_CENTO } from '../producao/producao-do-dia.js';
 import { type Faturamento, resumirFaturamento } from './faturamento.js';
 
 interface Referencia {
@@ -49,6 +49,8 @@ interface DiaCru {
   descontos: string;
   recebido: string;
   fiado: string;
+  aReceber: string;
+  mistoADefinir: number;
 }
 
 interface VolumeCru {
@@ -102,7 +104,10 @@ export class RelatoriosDePeriodoService {
     const dias = await this.dataSource.query<DiaCru[]>(
       `
       WITH pedidos_do_periodo AS (
-        SELECT p.data_entrega, p.desconto,
+        SELECT p.data_entrega,
+               -- Com misto, o desconto combinado pode passar do que já tem preço.
+               LEAST(p.desconto, COALESCE(itens.valor, 0)) AS desconto,
+               ${mistoADefinirEmSql('p')} AS misto_a_definir,
                COALESCE(itens.valor, 0) AS valor_itens,
                COALESCE(itens.unidades, 0) AS unidades,
                COALESCE(pagos.liquido, 0) AS recebido,
@@ -125,7 +130,9 @@ export class RelatoriosDePeriodoService {
              SUM(valor_itens - desconto) AS faturamento,
              SUM(desconto) AS descontos,
              SUM(recebido) AS recebido,
-             SUM(fiado) AS fiado
+             SUM(fiado) AS fiado,
+             SUM(GREATEST(valor_itens - desconto - recebido, 0)) AS "aReceber",
+             SUM(misto_a_definir)::int AS "mistoADefinir"
       FROM pedidos_do_periodo
       GROUP BY data_entrega
       ORDER BY data_entrega`,
@@ -140,6 +147,8 @@ export class RelatoriosDePeriodoService {
         descontos: decimalParaCentavos(dia.descontos),
         recebido: decimalParaCentavos(dia.recebido),
         fiado: decimalParaCentavos(dia.fiado),
+        aReceber: decimalParaCentavos(dia.aReceber),
+        mistoADefinir: dia.mistoADefinir,
       })),
     );
   }
