@@ -7,6 +7,7 @@ export interface PedidoComTotais {
   pedido: Pedido;
   resumo: ResumoFinanceiro;
   quantidadeItens: number;
+  mistoADefinir: number;
 }
 
 /** Cartão da lista: o suficiente para a tela de pedidos, sem itens nem pagamentos. */
@@ -20,6 +21,8 @@ export class PedidoResumoDto {
   horarioEntrega: string | null;
   cliente: { id: string; nome: string };
   quantidadeItens: number;
+  /** Salgados mistos ainda sem sabor; zero quando não há. */
+  mistoADefinir: number;
   totalCentavos: number;
   totalPagoCentavos: number;
   saldoDevedorCentavos: number;
@@ -27,7 +30,7 @@ export class PedidoResumoDto {
   /** Há fiado registrado e ainda existe saldo a receber. */
   temFiado: boolean;
 
-  static de({ pedido, resumo, quantidadeItens }: PedidoComTotais): PedidoResumoDto {
+  static de({ pedido, resumo, quantidadeItens, mistoADefinir }: PedidoComTotais): PedidoResumoDto {
     if (!pedido.cliente) throw new Error('Pedido sem cliente carregado.');
     return Object.assign(new PedidoResumoDto(), {
       id: pedido.id,
@@ -39,6 +42,7 @@ export class PedidoResumoDto {
       horarioEntrega: horarioCurto(pedido.horarioEntrega),
       cliente: { id: pedido.cliente.id, nome: pedido.cliente.nome },
       quantidadeItens,
+      mistoADefinir,
       totalCentavos: resumo.total,
       totalPagoCentavos: resumo.totalPago,
       saldoDevedorCentavos: resumo.saldoDevedor,

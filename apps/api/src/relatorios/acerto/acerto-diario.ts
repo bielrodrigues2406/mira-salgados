@@ -6,8 +6,10 @@ import {
   subtrair,
   ZERO_CENTAVOS,
 } from '../../common/utils/dinheiro.js';
+import { unidadesDe } from '../../pedidos/dominio/misto.js';
 import { PREPAROS, type Preparo, type UnidadeVenda } from '../../produtos/preco-produto.entity.js';
-import { unidadesDe } from '../producao/producao-do-dia.js';
+import { type MistoADefinir, resumirADefinir } from '../misto/misto-a-definir.js';
+import type { PedidoComMistoADefinir } from '../misto/mistos-a-definir.service.js';
 
 interface Referencia {
   id: string;
@@ -66,6 +68,8 @@ export interface AcertoDiario {
   /** Igual ao valor movimentado: o desconto sai do valor produzido de cada item. */
   totalProduzido: Centavos;
   produtores: ParteDoProdutor[];
+  /** Sem preço nem produtor: fora dos valores até os sabores serem escolhidos. */
+  mistoADefinir: MistoADefinir;
 }
 
 interface Acumulado {
@@ -86,12 +90,17 @@ const ordemAlfabetica = new Intl.Collator('pt-BR', { sensitivity: 'base' });
  * - o que cada produtor tem a receber: os itens dele nos pedidos da data, cada
  *   um com a sua parte do desconto do pedido (maior resto, por pedido), fiado
  *   incluído. Não há divisão do caixa.
+ *
+ * Pedido com misto sem sabor conta pelo que já tem preço; o sinal pago entra no
+ * caixa mesmo que ele ainda não tenha nenhum item (ADR 0020).
  */
 export function calcularAcerto(
   itens: readonly ItemDoAcerto[],
   pagamentos: readonly PagamentosDoPedido[],
+  mistos: readonly PedidoComMistoADefinir[] = [],
 ): AcertoDiario {
   const porPedido = Map.groupBy(itens, (item) => item.pedidoId);
+  const semItens = mistos.filter((misto) => !porPedido.has(misto.id));
   const pagamentosPorPedido = new Map(pagamentos.map((soma) => [soma.pedidoId, soma]));
   const acumulados = new Map<string, Acumulado>();
 
@@ -106,8 +115,12 @@ export function calcularAcerto(
     const primeiro = doPedido[0];
     if (!primeiro) continue;
     const subtotais = doPedido.map((item) => multiplicar(item.precoUnitario, item.quantidade));
-    const descontos = ratearCentavos(primeiro.descontoDoPedido, subtotais);
-    const total = subtrair(somar(...subtotais), primeiro.descontoDoPedido);
+    const subtotal = somar(...subtotais);
+    // Com misto, o desconto combinado pode passar do que já tem preço.
+    const descontoDoPedido =
+      primeiro.descontoDoPedido > subtotal ? subtotal : primeiro.descontoDoPedido;
+    const descontos = ratearCentavos(descontoDoPedido, subtotais);
+    const total = subtrair(subtotal, descontoDoPedido);
     valorMovimentado = somar(valorMovimentado, total);
 
     doPedido.forEach((item, indice) => {
@@ -133,10 +146,16 @@ export function calcularAcerto(
     }
   }
 
+  for (const { id } of semItens) {
+    const pago = pagamentosPorPedido.get(id);
+    pix = somar(pix, pago?.pix ?? ZERO_CENTAVOS);
+    dinheiro = somar(dinheiro, pago?.dinheiro ?? ZERO_CENTAVOS);
+  }
+
   const caixa = { pix, dinheiro, total: somar(pix, dinheiro) };
   const produtores = ordenar([...acumulados.values()]);
   return {
-    quantidadePedidos: porPedido.size,
+    quantidadePedidos: porPedido.size + semItens.length,
     unidades,
     valorMovimentado,
     caixa,
@@ -147,6 +166,7 @@ export function calcularAcerto(
     },
     totalProduzido: somar(...produtores.map((parte) => parte.valorProduzido)),
     produtores,
+    mistoADefinir: resumirADefinir(mistos),
   };
 }
 

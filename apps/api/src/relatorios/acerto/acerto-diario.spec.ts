@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type Centavos, centavos, ZERO_CENTAVOS } from '../../common/utils/dinheiro.js';
 import type { Preparo, UnidadeVenda } from '../../produtos/preco-produto.entity.js';
+import type { PedidoComMistoADefinir } from '../misto/mistos-a-definir.service.js';
 import { calcularAcerto, type ItemDoAcerto, type PagamentosDoPedido } from './acerto-diario.js';
 
 const c = (valor: number): Centavos => centavos(valor);
@@ -44,6 +45,20 @@ function pagamentos(
     fiado: c(valores.fiado ?? 0),
   };
 }
+
+const misto = (parcial: Partial<PedidoComMistoADefinir>): PedidoComMistoADefinir => ({
+  data: '2026-09-29',
+  id: 'misto',
+  numero: 1050,
+  status: 'CONFIRMADO',
+  horario: '09:00',
+  tipoEntrega: 'RETIRADA',
+  observacao: null,
+  enderecoEntrega: null,
+  cliente: { id: 'ana', nome: 'Ana' },
+  aDefinir: 300,
+  ...parcial,
+});
 
 // O dia do protótipo, sem a taxa de entrega (D3): R$ 1.417,00 em quatro
 // pedidos, R$ 622,00 em caixa, R$ 390,00 em fiado e R$ 405,00 sem pagamento.
@@ -189,5 +204,30 @@ describe('acerto diário', () => {
     expect(acerto.produtores).toMatchObject([
       { valorItens: 9000, desconto: 9000, valorProduzido: 0 },
     ]);
+  });
+
+  it('misto sem sabor não tem valor nem produtor, mas o sinal entra no caixa', () => {
+    const acerto = calcularAcerto([], [pagamentos(1, { pix: 5000 })], [misto({ id: 'p1' })]);
+
+    expect(acerto).toMatchObject({
+      quantidadePedidos: 1,
+      unidades: 0,
+      valorMovimentado: 0,
+      caixa: { total: 5000 },
+      semPagamento: { valor: 0, pedidos: [] },
+      produtores: [],
+      mistoADefinir: { unidades: 300 },
+    });
+  });
+
+  it('desconto combinado maior que os sabores já escolhidos não deixa valor negativo', () => {
+    const acerto = calcularAcerto(
+      [item(1, 'Kibe', 'FRITO', CELIA, 0.2, 'CENTO', 9000, 5000)],
+      [],
+      [misto({ id: 'p1', aDefinir: 280 })],
+    );
+
+    expect(acerto).toMatchObject({ quantidadePedidos: 1, valorMovimentado: 0 });
+    expect(acerto.produtores).toMatchObject([{ valorItens: 1800, valorProduzido: 0 }]);
   });
 });

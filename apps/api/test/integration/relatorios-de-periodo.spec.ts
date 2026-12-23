@@ -135,6 +135,7 @@ describe('relatórios de período e fiados', () => {
       unidades: 450,
       faturamentoCentavos: 42000,
       descontosCentavos: 1000,
+      mistoADefinir: 0,
       recebidoCentavos: 15000,
       fiadoCentavos: 4000,
       aReceberCentavos: 27000,
@@ -170,7 +171,7 @@ describe('relatórios de período e fiados', () => {
       },
     ]);
     expect(metaDe(primeira)).toEqual({ page: 1, pageSize: 1, total: 2, totalPages: 2 });
-    expect(resumoDe(primeira)).toEqual({ unidades: 450, valorCentavos: 43500 });
+    expect(resumoDe(primeira)).toEqual({ mistoADefinir: 0, unidades: 450, valorCentavos: 43500 });
 
     const segunda = await api
       .get('/relatorios/itens-vendidos?de=2026-10-01&ate=2026-10-31&pageSize=1&page=2')
@@ -229,6 +230,7 @@ describe('relatórios de período e fiados', () => {
       ['Mira', 300, 28500, 28000, 1, [['Coxinha de frango', 300]]],
     ]);
     expect(resumoDe(todos)).toEqual({
+      mistoADefinir: 0,
       unidades: 600,
       valorCentavos: 56000,
       aReceberCentavos: 55500,
@@ -308,13 +310,19 @@ describe('relatórios de período e fiados', () => {
         },
       ]);
       expect(metaDe(resposta)?.total).toBe(2);
-      expect(resumoDe(resposta)).toEqual({ totalEmAbertoCentavos: 44000, quantidadePedidos: 3 });
+      expect(resumoDe(resposta)).toEqual({
+        totalEmAbertoCentavos: 44000,
+        quantidadePedidos: 3,
+      });
 
       const daAna = await api.get(`/relatorios/fiados?clienteId=${cenario.ana.id}`).expect(200);
       expect(dadosDe<{ cliente: Ref }[]>(daAna).map((f) => f.cliente.nome)).toEqual([
         'Ana Paula Ribeiro',
       ]);
-      expect(resumoDe(daAna)).toEqual({ totalEmAbertoCentavos: 17000, quantidadePedidos: 2 });
+      expect(resumoDe(daAna)).toEqual({
+        totalEmAbertoCentavos: 17000,
+        quantidadePedidos: 2,
+      });
     });
 
     it('recusa cliente inválido', async () => {

@@ -1,7 +1,8 @@
 import type { StatusPedido, TipoEntrega } from '../../pedidos/dominio/enums.js';
+import { unidadesDe } from '../../pedidos/dominio/misto.js';
 import { PREPAROS, type Preparo, type UnidadeVenda } from '../../produtos/preco-produto.entity.js';
-
-export const UNIDADES_POR_CENTO = 100;
+import { type MistoADefinir, resumirADefinir } from '../misto/misto-a-definir.js';
+import type { PedidoComMistoADefinir } from '../misto/mistos-a-definir.service.js';
 
 interface Referencia {
   id: string;
@@ -48,7 +49,9 @@ export interface PedidoNaProducao {
   observacao: string | null;
   enderecoEntrega: string | null;
   cliente: Referencia;
+  /** Inclui os mistos ainda sem sabor. */
   unidades: number;
+  mistoADefinir: number;
   itens: ItemNaProducao[];
 }
 
@@ -80,7 +83,9 @@ export interface GrupoDePreparo {
 export interface ProducaoDoDia {
   quantidadePedidos: number;
   quantidadeProdutores: number;
+  /** Inclui os mistos ainda sem sabor, que não têm preparo nem produtor. */
   unidades: number;
+  mistoADefinir: MistoADefinir;
   /** Os três preparos, sempre nesta ordem, mesmo quando zerados. */
   porPreparo: { preparo: Preparo; unidades: number }[];
   /** Carga de cada produtor, da maior para a menor. */
@@ -93,16 +98,16 @@ export interface ProducaoDoDia {
 
 const ordemAlfabetica = new Intl.Collator('pt-BR', { sensitivity: 'base' });
 
-export function unidadesDe(unidadeVenda: UnidadeVenda, quantidade: number): number {
-  return unidadeVenda === 'CENTO' ? Math.round(quantidade * UNIDADES_POR_CENTO) : quantidade;
-}
-
 /**
  * Monta os dois modos da produção a partir dos itens do dia. As linhas chegam
  * ordenadas por horário (sem horário no fim), número do pedido e ordem dos
- * itens; a montagem preserva essa ordem no modo cronológico.
+ * itens; a montagem preserva essa ordem no modo cronológico. Os pedidos com
+ * misto a definir entram depois, e podem não ter nenhum item.
  */
-export function montarProducaoDoDia(linhas: readonly LinhaDeProducao[]): ProducaoDoDia {
+export function montarProducaoDoDia(
+  linhas: readonly LinhaDeProducao[],
+  mistos: readonly PedidoComMistoADefinir[] = [],
+): ProducaoDoDia {
   const faixas: FaixaDeHorario[] = [];
   const pedidos = new Map<string, PedidoNaProducao>();
   const consolidadas = new Map<string, LinhaConsolidada & { preparo: Preparo }>();
@@ -125,6 +130,7 @@ export function montarProducaoDoDia(linhas: readonly LinhaDeProducao[]): Produca
         enderecoEntrega: linha.enderecoEntrega,
         cliente: linha.cliente,
         unidades: 0,
+        mistoADefinir: 0,
         itens: [],
       };
       pedidos.set(linha.pedidoId, pedido);
@@ -162,6 +168,31 @@ export function montarProducaoDoDia(linhas: readonly LinhaDeProducao[]): Produca
     if (!consolidada.pedidos.includes(linha.numero)) consolidada.pedidos.push(linha.numero);
   }
 
+  for (const misto of mistos) {
+    let pedido = pedidos.get(misto.id);
+    if (!pedido) {
+      pedido = {
+        id: misto.id,
+        numero: misto.numero,
+        status: misto.status,
+        tipoEntrega: misto.tipoEntrega,
+        observacao: misto.observacao,
+        enderecoEntrega: misto.enderecoEntrega,
+        cliente: misto.cliente,
+        unidades: 0,
+        mistoADefinir: 0,
+        itens: [],
+      };
+      pedidos.set(misto.id, pedido);
+      const faixa = faixaDoHorario(faixas, misto.horario);
+      faixa.pedidos.push(pedido);
+      faixa.pedidos.sort((a, b) => a.numero - b.numero);
+    }
+    pedido.unidades += misto.aDefinir;
+    pedido.mistoADefinir = misto.aDefinir;
+  }
+  faixas.sort((a, b) => compararHorarios(a.horario, b.horario));
+
   for (const faixa of faixas) {
     faixa.unidades = somar(faixa.pedidos.map((pedido) => pedido.unidades));
   }
@@ -171,6 +202,7 @@ export function montarProducaoDoDia(linhas: readonly LinhaDeProducao[]): Produca
     quantidadePedidos: pedidos.size,
     quantidadeProdutores: produtores.size,
     unidades: somar(faixas.map((faixa) => faixa.unidades)),
+    mistoADefinir: resumirADefinir(mistos),
     porPreparo: PREPAROS.map((preparo) => ({
       preparo,
       unidades: consolidado.find((grupo) => grupo.preparo === preparo)?.unidades ?? 0,
@@ -185,11 +217,19 @@ export function montarProducaoDoDia(linhas: readonly LinhaDeProducao[]): Produca
 }
 
 function faixaDoHorario(faixas: FaixaDeHorario[], horario: string | null): FaixaDeHorario {
-  const ultima = faixas.at(-1);
-  if (ultima?.horario === horario) return ultima;
+  const existente = faixas.find((faixa) => faixa.horario === horario);
+  if (existente) return existente;
   const nova: FaixaDeHorario = { horario, unidades: 0, pedidos: [] };
   faixas.push(nova);
   return nova;
+}
+
+// HH:MM compara como texto; sem horário vai para o fim.
+function compararHorarios(a: string | null, b: string | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a < b ? -1 : 1;
 }
 
 function agruparPorPreparo(linhas: (LinhaConsolidada & { preparo: Preparo })[]): GrupoDePreparo[] {

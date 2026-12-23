@@ -6,6 +6,7 @@ import { centavos } from '../common/utils/dinheiro.js';
 import {
   AgregadoPedidoService,
   garantirConsistenciaFinanceira,
+  garantirConteudo,
   garantirEditavel,
   type PedidoAgregado,
   pagamentosAtivos,
@@ -13,6 +14,7 @@ import {
 } from './agregado-pedido.js';
 import type { StatusPedido } from './dominio/enums.js';
 import { validarCondicoesDaTransicao, validarTransicao } from './dominio/maquina-de-estados.js';
+import { resumirMisto } from './dominio/misto.js';
 import type { AtualizarPedidoDto } from './dto/atualizar-pedido.dto.js';
 import type { CriarPedidoDto } from './dto/criar-pedido.dto.js';
 import { Cliente } from '../clientes/cliente.entity.js';
@@ -39,6 +41,7 @@ export class PedidosService {
         status: 'RASCUNHO',
         tipoEntrega: dados.tipoEntrega,
         desconto: centavos(dados.descontoCentavos ?? 0),
+        unidadesMisto: dados.unidadesMisto ?? null,
         observacao: dados.observacao ?? null,
         enderecoEntrega:
           dados.tipoEntrega === 'ENTREGA'
@@ -72,6 +75,7 @@ export class PedidosService {
       await aplicarAlteracoes(manager, pedido, dados);
 
       const { itens, pagamentos } = await this.agregados.itensEPagamentos(manager, id);
+      garantirConteudo(pedido, itens);
       garantirConsistenciaFinanceira(pedido, resumir(pedido, itens, pagamentos));
 
       const salvo = await manager.getRepository(Pedido).save(pedido);
@@ -102,6 +106,7 @@ export class PedidosService {
       validarCondicoesDaTransicao(novoStatus, {
         quantidadeItens: itens.length,
         pagamentosAtivos: pagamentosAtivos(pagamentos).length,
+        misto: resumirMisto(pedido.unidadesMisto, itens),
       });
 
       const antes = Object.assign(new Pedido(), pedido);
@@ -143,5 +148,6 @@ async function aplicarAlteracoes(
   if (dados.dataEntrega !== undefined) pedido.dataEntrega = dados.dataEntrega;
   if (dados.horarioEntrega !== undefined) pedido.horarioEntrega = dados.horarioEntrega;
   if (dados.descontoCentavos !== undefined) pedido.desconto = centavos(dados.descontoCentavos);
+  if (dados.unidadesMisto !== undefined) pedido.unidadesMisto = dados.unidadesMisto;
   if (dados.observacao !== undefined) pedido.observacao = dados.observacao;
 }

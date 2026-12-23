@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsEnum,
   IsNumber,
   IsOptional,
@@ -40,6 +41,11 @@ export class NovoItemDto {
   @Opcional()
   @IsUUID()
   produtorId?: string;
+
+  /** Sabor do misto do pedido: desconta do que falta definir. */
+  @Opcional()
+  @IsBoolean()
+  doMisto?: boolean;
 
   @IsOptional()
   @ApararOuNulo()

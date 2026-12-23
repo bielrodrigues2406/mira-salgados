@@ -1,6 +1,7 @@
 import type { StatusPedido, TipoEntrega } from '../../pedidos/dominio/enums.js';
 import type { Preparo, UnidadeVenda } from '../../produtos/preco-produto.entity.js';
 import type { ProducaoDoDia } from '../producao/producao-do-dia.js';
+import { MistoADefinirDto } from './misto-a-definir.dto.js';
 
 interface ReferenciaDto {
   id: string;
@@ -27,6 +28,7 @@ export class PedidoNaProducaoDto {
   enderecoEntrega: string | null;
   cliente: ReferenciaDto;
   unidades: number;
+  mistoADefinir: number;
   itens: ItemNaProducaoDto[];
 }
 
@@ -57,6 +59,7 @@ export class ProducaoDoDiaDto {
   quantidadePedidos: number;
   quantidadeProdutores: number;
   unidades: number;
+  mistoADefinir: MistoADefinirDto;
   porPreparo: { preparo: Preparo; unidades: number }[];
   porProdutor: { produtor: ReferenciaDto; unidades: number }[];
   faixas: FaixaDeHorarioDto[];
@@ -69,6 +72,7 @@ export class ProducaoDoDiaDto {
       quantidadePedidos: producao.quantidadePedidos,
       quantidadeProdutores: producao.quantidadeProdutores,
       unidades: producao.unidades,
+      mistoADefinir: MistoADefinirDto.de(producao.mistoADefinir),
       porPreparo: producao.porPreparo.map(({ preparo, unidades }) => ({ preparo, unidades })),
       porProdutor: producao.porProdutor.map(({ produtor, unidades }) => ({
         produtor: referencia(produtor),
@@ -88,6 +92,7 @@ export class ProducaoDoDiaDto {
               enderecoEntrega: pedido.enderecoEntrega,
               cliente: referencia(pedido.cliente),
               unidades: pedido.unidades,
+              mistoADefinir: pedido.mistoADefinir,
               itens: pedido.itens.map((item) =>
                 Object.assign(new ItemNaProducaoDto(), {
                   id: item.id,

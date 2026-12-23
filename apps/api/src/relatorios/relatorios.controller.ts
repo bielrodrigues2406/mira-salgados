@@ -20,6 +20,8 @@ import {
   ProducaoDoProdutorDto,
 } from './dto/relatorios-de-periodo.dto.js';
 import { FiadosService } from './fiados/fiados.service.js';
+import { resumirADefinir } from './misto/misto-a-definir.js';
+import { MistosADefinirService } from './misto/mistos-a-definir.service.js';
 import { RelatoriosDePeriodoService } from './periodo/relatorios-de-periodo.service.js';
 import { ProducaoDoDiaService } from './producao/producao-do-dia.service.js';
 
@@ -30,6 +32,7 @@ export class RelatoriosController {
     private readonly producao: ProducaoDoDiaService,
     private readonly periodo: RelatoriosDePeriodoService,
     private readonly fiados: FiadosService,
+    private readonly mistos: MistosADefinirService,
   ) {}
 
   /** O que entrou no dia e o que cada produtor fez, sem divisão do caixa. */
@@ -63,10 +66,18 @@ export class RelatoriosController {
     );
   }
 
-  /** Ranking por unidades; o resumo traz o volume do período inteiro. */
+  /** Ranking por unidades; o resumo traz o volume do período inteiro e os mistos sem sabor. */
   @Get('itens-vendidos')
   async itensVendidos(@Query() filtro: IntervaloPaginadoDto): Promise<Paginated<ItemVendidoDto>> {
-    return (await this.periodo.itensVendidos(filtro)).map((item) => ItemVendidoDto.de(item));
+    const [pagina, mistos] = await Promise.all([
+      this.periodo.itensVendidos(filtro),
+      this.mistos.noIntervalo(filtro.de, filtro.ate),
+    ]);
+    const resposta = pagina.map((item) => ItemVendidoDto.de(item));
+    return new Paginated(resposta.items, resposta.total, resposta.page, resposta.pageSize, {
+      ...resposta.resumo,
+      mistoADefinir: resumirADefinir(mistos).unidades,
+    });
   }
 
   /** Quanto cada produtor fez e tem a receber no período, fiado incluído. */
@@ -74,9 +85,10 @@ export class RelatoriosController {
   async producaoPorProdutor(
     @Query() filtro: FiltroProducaoDto,
   ): Promise<Paginated<ProducaoDoProdutorDto>> {
-    const [pagina, aReceber] = await Promise.all([
+    const [pagina, aReceber, mistos] = await Promise.all([
       this.periodo.producaoPorProdutor(filtro),
       this.acerto.aReceberNoPeriodo(filtro.de, filtro.ate),
+      this.mistos.noIntervalo(filtro.de, filtro.ate),
     ]);
     const doFiltro = [...aReceber].filter(
       ([produtorId]) => filtro.produtorId === undefined || produtorId === filtro.produtorId,
@@ -87,6 +99,7 @@ export class RelatoriosController {
     return new Paginated(resposta.items, resposta.total, resposta.page, resposta.pageSize, {
       ...resposta.resumo,
       aReceberCentavos: doFiltro.reduce((total, [, valor]) => total + valor, 0),
+      mistoADefinir: resumirADefinir(mistos).unidades,
     });
   }
 

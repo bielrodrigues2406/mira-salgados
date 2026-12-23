@@ -246,6 +246,7 @@ describe('painel e produção por dia', () => {
         },
       });
       expect(painel.familia).toEqual({
+        mistoADefinir: { unidades: 0, pedidos: [] },
         semana: {
           de: '2026-09-28',
           ate: '2026-10-04',

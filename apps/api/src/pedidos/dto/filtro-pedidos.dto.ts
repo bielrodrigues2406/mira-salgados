@@ -55,6 +55,12 @@ export class FiltroPedidosDto extends PaginationQueryDto {
   @IsBoolean()
   faltaPagar?: boolean;
 
+  /** Só os que têm salgados mistos ainda sem sabor, fora os cancelados. */
+  @IsOptional()
+  @BooleanoDeQuery()
+  @IsBoolean()
+  mistoADefinir?: boolean;
+
   /** Por data de entrega e horário: asc para os próximos, desc para os anteriores. */
   @IsOptional()
   @IsEnum(comoEnum(ORDENS))
