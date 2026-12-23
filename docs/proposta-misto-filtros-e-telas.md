@@ -6,8 +6,9 @@ HTML.
 
 ## O que foi pedido
 
-1. **Misto.** O cliente pede "300 mistos". O pedido entra com o total fechado e os sabores são
-   escolhidos depois, aos poucos: 100 de um salgado, ficam 200 mistos a definir.
+1. **Misto.** O cliente pede "300 mistos", que podem ser quaisquer salgados. O pedido entra com a
+   quantidade, e os sabores são escolhidos depois, aos poucos: 100 de um salgado, ficam 200 mistos a
+   definir. Cada salgado custa o preço dele.
 2. **Mensagem pronta.** Mandar no WhatsApp as encomendas de um dia com horário, cliente e itens,
    podendo escolher, por exemplo, só os assados.
 3. **Botões.** Tirar Planilha, que não é usada. Imprimir não funciona no celular do dono.
@@ -21,45 +22,55 @@ salgados do catálogo para repartir o misto. A escolha é por um botão **Adicio
 
 Telas: `Main`, `AdicionarSalgado`, `PedidoParcial`, `PedidoPronto`.
 
+### Regra do dono
+
+Misto não é um produto e não tem preço. É uma quantidade que será preenchida com qualquer salgado do
+catálogo, e **cada salgado entra pelo próprio preço**. Exemplo do dono: em 100 mistos com 20 bolinhas de
+bacalhau, as 20 custam o preço do bacalhau e as outras 80 o preço do salgado escolhido.
+
+A versão anterior desta proposta tratava o misto como um item de R$ 110 o cento, com total fixo e rateio
+entre os sabores. Estava errada e foi descartada.
+
 ### Regras propostas
 
-- O item Misto é a linha comercial: quantidade e preço são copiados na criação, como em qualquer
-  item, e definir sabores **não muda o total**.
-- Cada parte tem salgado, preparo, produtor (começa no padrão do salgado) e unidades. A soma das
-  partes não passa das unidades do item. O que falta é "a definir".
-- Diminuir a quantidade do item abaixo do que já foi definido é recusado, com a mensagem dizendo
-  quanto tirar.
-- O valor do item é repartido entre as partes na proporção das unidades, com `ratearCentavos`. A
-  parte a definir entra no rateio e não pertence a nenhum produtor. A soma de produtores e "a
-  definir" fecha com o total.
-- O desconto do pedido é repartido entre os itens como hoje e só então entre as partes.
-- Pedido com misto a definir pode ser confirmado e aparece na produção como "N mistos sem sabor".
-- `CONCLUIDO` é terminal e não editável. A proposta é abrir uma exceção só para definir as partes,
-  porque o total não muda e sem isso o valor ficaria sem dono.
+- O pedido guarda a quantidade de mistos. Cada sabor escolhido vira um **item comum do pedido**, com
+  preparo, produtor e preço vigente copiado na hora da escolha, e desconta do que falta definir.
+- O total é a soma dos itens com sabor. Enquanto faltar sabor, a tela mostra "Total até agora" e "N
+  mistos ainda sem preço". Nenhum valor é estimado.
+- Qualquer salgado ativo pode entrar, em qualquer quantidade até o que falta. Passar da quantidade é
+  recusado, com a opção de aumentar o misto.
+- Diminuir o misto abaixo do que já foi definido é recusado, com a mensagem dizendo quanto tirar.
+- Um pedido só com misto a definir pode ser confirmado. Hoje a confirmação exige um item.
+- Concluir pede que os sabores sejam definidos ou que a quantidade seja reduzida, porque `CONCLUIDO` é
+  terminal e o total ficaria incompleto.
+- Total zero com misto a definir não pode aparecer como pago. O estado de pagamento precisa considerar o
+  que ainda não tem preço.
+- O sinal pode ser registrado antes dos sabores, mesmo acima do total até agora.
+- Confirmado com desconto: hoje o desconto não pode passar do subtotal. Definir se a regra espera os
+  sabores.
 
 ### Dados
 
-Tabela nova, por exemplo `composicoes_item`: `id`, `item_id`, `produto_id`, `preparo`,
-`produtor_id`, `unidades` (> 0), datas. Única por `(item_id, produto_id, preparo, produtor_id)`. A
-soma é validada no agregado, sob o mesmo `FOR UPDATE` do pedido (ADR 0011), e a alteração é
-auditada. O produto precisa de uma marca de composto, e um composto não pode ser parte de outro.
+Tabela nova, por exemplo `mistos_pedido`: `id`, `pedido_id`, `unidades` (> 0), observação e datas. Em
+`itens_pedido`, uma coluna opcional `misto_id`. O que falta é `unidades` menos a soma das unidades dos
+itens ligados, validado no agregado sob o mesmo `FOR UPDATE` do pedido (ADR 0011) e auditado.
 
-**Ponto técnico aberto:** `itens_pedido.produtor_id` e `itens_pedido.preparo` são `NOT NULL`. Num
-misto, o produtor não existe na linha e o preparo varia por parte, mas a busca do preço usa o
-preparo. Avaliar entre tornar os dois opcionais só para itens compostos, com `CHECK`, ou outra
-representação. Gravar um produtor ou preparo fictício na linha distorceria produção e a receber.
+`produtor_id` e `preparo` continuam `NOT NULL`, porque só existem itens com sabor. A quantidade
+fracionada do cento já atende partes como 20 salgados (0,2 cento).
 
-### Onde o misto precisa ser aberto nas partes
+### Efeito nos outros módulos
 
-| Ponto                                      | Efeito                                                     |
-| ------------------------------------------ | ---------------------------------------------------------- |
-| `relatorios/producao/producao-do-dia.ts`   | Partes por salgado, preparo e produtor, mais o a definir   |
-| `relatorios/producao/producao-por-dia.ts`  | O mesmo no período e nos próximos dias                     |
-| `relatorios/acerto` e `relatorios/periodo` | Valor de cada um pelas partes, linha "misto sem sabor"     |
-| `relatorios/painel`                        | "Você faz hoje" pelas partes, alerta de misto a definir    |
-| Itens vendidos (`relatorios/periodo`)      | Decidir se conta o misto ou os sabores; a proposta é sabor |
-| `shared/utils/mensagens.ts`                | Partes e "N mistos a definir"                              |
-| Projeção e hash de notificação (PR 15)     | As partes entram no hash; hoje são só 7 campos do pedido   |
+Como cada sabor é um item comum, produção, a receber, faturamento, itens vendidos e desconto continuam
+com as contas de hoje. Falta mostrar o que está a definir:
+
+| Ponto                                  | Efeito                                                        |
+| -------------------------------------- | ------------------------------------------------------------- |
+| Produção do dia e por dia              | Linha "N mistos sem sabor", somada à quantidade do dia        |
+| Acerto e relatórios de período         | Aviso de mistos fora da conta; sem valor atribuído            |
+| Painel                                 | Alerta de misto a definir                                     |
+| Lista de pedidos                       | Etiqueta e filtro de misto sem sabor                          |
+| `shared/utils/mensagens.ts`            | "N mistos a definir"; o resumo ao cliente diz que falta preço |
+| Projeção e hash de notificação (PR 15) | Incluir os mistos a definir; os sabores já entram como itens  |
 
 ## Informação que não pode se perder
 
@@ -170,15 +181,13 @@ A migration do misto precisa de um timestamp maior que `1791600000000`, porque o
 
 - **Nome do cliente no grupo do bot:** pode aparecer.
 - **Quando a lista sai:** sem limitação. A tela permite véspera, próprio dia ou os dois.
-- **Preço do misto com salgado mais caro: em aberto.** Se entrar bolinha de bacalhau (R$ 200 o cento)
-  num cento de misto (R$ 110), o cliente paga os mesmos R$ 110, paga a diferença, ou o bacalhau não
-  pode entrar no misto? As telas consideram o preço fixo.
+- **Preço do misto:** cada salgado custa o preço dele. Misto não tem preço próprio.
 
 ## Pontos para o Antigravity revisar
 
-1. O modelo do misto, em especial produtor e preparo na linha do item.
-2. A exceção para definir sabores em pedido concluído.
-3. O rateio com a parte a definir e o desconto do pedido.
+1. O modelo do misto: quantidade no pedido e sabores como itens comuns ligados a ela.
+2. Confirmar, concluir e calcular o pagamento com misto ainda sem preço.
+3. Sinal e desconto registrados antes dos sabores.
 4. Se alguma informação das telas de hoje ainda ficou de fora.
 5. Se a junção de Acerto diário com Por produtor respeita o ADR 0017.
 6. O efeito do misto no hash e nas correções do bot.
